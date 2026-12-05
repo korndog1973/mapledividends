@@ -56,9 +56,18 @@ def display_name(n):
 def name_key(n): return n.lower().removeprefix('the ')
 import seo
 env.globals['breadcrumb_ld']=lambda path,leaf: seo.ld_breadcrumbs(SITE_URL,path,leaf)
-def ticker_extras(c,Lh,regs,path,market='TSX'):
+# Company-page corrections verified against the issuer's November 27, 2026 SEC exhibit.
+# Leave the data key (BEP) unchanged for the existing URL and comparison lookup.
+BEPS_DRIP = dict(
+    text=("Brookfield Renewable Partners ended its distribution reinvestment plan effective Nov 27, 2026. "
+          "Participants will receive the Dec 21, 2026 distribution in cash."),
+    source='https://www.sec.gov/Archives/edgar/data/1533232/000117184326007742/exh_991.htm',
+)
+
+def ticker_extras(c,Lh,regs,path,market='TSX',display_ticker=None):
     """FAQ + Dataset/FAQPage JSON-LD + per-ticker OG card for a company page (facts already on the page only)."""
-    t=c['ticker']; s=slug(t)
+    s=slug(c['ticker']); t=display_ticker or c['ticker']
+    c=dict(c,ticker=t)
     up=sorted([r for r in regs if D(r['record'])>=TODAY],key=lambda r:r['record'])
     nxt=dict(up[0],amount_h=money(up[0]['amount'],up[0]['currency'])) if up else None
     faqs=seo.faq(c,Lh,nxt,dh)
@@ -156,10 +165,15 @@ def main():
         for r in regs:
             if r.get('drip_kw'):
                 drip=dict(text=("The company's filing mentions a dividend reinvestment plan"+(f" with a {r['drip_disc']}% discount" if r.get('drip_disc') else "")+f" (filing dated {dh(r['file_date'])})."),source=r['source']); break
+        display_ticker=t
+        if t=='BEP':
+            display_ticker='BEP.UN'
+            Lh['unit']='LP unit'
+            drip=BEPS_DRIP
         name=c['name']
-        title=seo_title(name,t,TODAY.year)
-        desc=seo_desc(name,t,Lh,fq,'TSX',L['record'],"Dividend history, raises and cuts, and DRIP info from company filings.")
-        pending.append((s,t,f"/dividends/{s}/",dict(title=title,description=desc,path=f"/dividends/{s}/",c=c,L=Lh,history=hist,drip=drip,start_h=dh(START),**ticker_extras(c,Lh,regs+c['special'],f"/dividends/{s}/"),**common)))
+        title=seo_title(name,display_ticker,TODAY.year)
+        desc=seo_desc(name,display_ticker,Lh,fq,'TSX',L['record'],"Dividend history, raises and cuts, and DRIP info from company filings.")
+        pending.append((s,t,f"/dividends/{s}/",dict(title=title,description=desc,path=f"/dividends/{s}/",c=dict(c,ticker=display_ticker),compare_ticker=t,L=Lh,history=hist,drip=drip,start_h=dh(START),**ticker_extras(c,Lh,regs+c['special'],f"/dividends/{s}/",display_ticker=display_ticker),**common)))
         urls.append((f"/dividends/{s}/",L['file_date']))
         companies.append(dict(slug=s,ticker=t,name=name,amount_h=Lh['amount_h'],freq=fq,ex_h=Lh['ex_h']))
         for r in regs+c['special']:
