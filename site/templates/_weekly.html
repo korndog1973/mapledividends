@@ -1,0 +1,45 @@
+<section class="card weekly" id="this-week" aria-labelledby="this-week-heading">
+  <header class="weekly-head">
+    <p class="weekly-kicker">MapleDividends weekly</p>
+    <h2 id="this-week-heading">This Week in Dividends</h2>
+    <p class="weekly-dates">{{ weekly.start }} to {{ weekly.end }} · TSX</p>
+  </header>
+  <div class="weekly-grid">
+    <div class="weekly-panel">
+      <h3>Upcoming ex-dividend dates</h3>
+      {% if weekly.upcoming %}
+      <ul class="weekly-events">
+        {% for row in weekly.upcoming %}
+        <li><div><a href="/dividends/{{ row.slug }}/">{{ row.name }}</a><div class="weekly-sub">Ex {{ row.ex_h }} · pays {{ row.pay_h }}</div></div><strong>{{ row.amount_h }}</strong></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="weekly-sub">No upcoming dates this week in the filings we’ve checked.</p>{% endif %}
+      <a class="weekly-link" href="/calendar/">See the full calendar →</a>
+    </div>
+    <div class="weekly-panel">
+      <h3>Recent dividend change</h3>
+      {% if weekly.change %}
+        {% set item = weekly.change %}
+        <p><a href="/dividends/{{ item.slug }}/">{{ item.name }}</a>
+        <span class="badge {{ item.kind }}">{{ item.kind|capitalize }} {{ item.pct_h }}</span></p>
+        <p>Regular payout moved from <strong>{{ item.prev_h }}</strong> to <strong>{{ item.amount_h }}</strong>. First reported {{ item.filed_h }}.</p>
+        <a class="weekly-link" href="{{ item.source }}" rel="noopener">Read the filing →</a>
+      {% else %}<p class="weekly-sub">No verified raises or cuts reported in the last four weeks.</p>{% endif %}
+    </div>
+    {% if weekly.spotlight %}
+    {% set s = weekly.spotlight %}
+    <div class="weekly-panel weekly-spotlight">
+      <h3>Company spotlight</h3>
+      <p class="weekly-company"><a href="/dividends/{{ s.slug }}/">{{ s.name }}</a></p>
+      <p class="weekly-sub">{{ s.frequency }} payouts by ex-dividend date. Each bar starts at zero.</p>
+      <ul class="weekly-bars" aria-label="Recent payouts">
+        {% for p in s.points %}
+        <li><span>{{ p.date }}</span><progress aria-hidden="true" value="{{ p.bar }}" max="100"></progress><strong>{{ p.amount }}</strong></li>
+        {% endfor %}
+      </ul>
+      <a class="weekly-link" href="/dividends/{{ s.slug }}/">Payout history and filings →</a>
+    </div>
+    {% endif %}
+  </div>
+  <p class="weekly-cta"><a href="#email-h">Get the free weekly email →</a></p>
+</section>
