@@ -42,8 +42,15 @@ class WeeklyTest(unittest.TestCase):
         self.assertEqual([p["amount"] for p in d["spotlight"]["points"]],
                          ["USD 0.3", "USD 0.4"])
 
+    def test_recent_change_uses_the_iso_strings_emitted_by_the_build(self):
+        new = dict(filed="2026-12-03", name="TD")
+        d = digest("2026-12-05", changes=[
+            dict(filed="2026-12-06", name="Future entry"), new,
+            dict(filed="2026-11-20", name="Older")])
+        self.assertEqual(d["change"], new)
+
     def test_empty_week_and_expired_change_remain_empty(self):
-        d = digest("2026-12-05", changes=[dict(filed=date(2026, 10, 1))])
+        d = digest("2026-12-05", changes=[dict(filed="2026-10-01")])
         self.assertEqual(d["upcoming"], [])
         self.assertIsNone(d["change"])
         self.assertIsNone(d["spotlight"])

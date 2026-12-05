@@ -1,5 +1,5 @@
 """Build the homepage digest from the same verified data as the calendar."""
-from datetime import timedelta
+from datetime import date, timedelta
 
 
 def weekly_digest(today, upcoming, changes, companies, money, date_label):
@@ -51,6 +51,6 @@ def weekly_digest(today, upcoming, changes, companies, money, date_label):
 
     # Never pass off an older declaration as a change made this week.
     latest = next((change for change in changes
-                   if today - timedelta(days=28) <= change['filed'] <= today), None)
+                   if today - timedelta(days=28) <= date.fromisoformat(change['filed']) <= today), None)
     return dict(start=date_label(monday), end=date_label(sunday), upcoming=rows,
                 change=latest, spotlight=spotlight)
