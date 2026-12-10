@@ -22,14 +22,14 @@ US_CHANGES=None  # set by syrup.build_us: Stars & Syrup raises/cuts for the Leak
 INDEXNOW_KEY='898225b7cda0c6da25d61f8790afcf9d'
 # Broker referral links shown in the "Start investing" box (home + company pages). Empty string = that broker isn't shown;
 # if both are empty the box and the referral wording on the disclosure pages disappear.
-MOOMOO_REF_URL='https://j.moomoo.com/0KnjKO'   # Moomoo Canada referral (code J8U8DMTM)
+MOOMOO_REF_URL='https://start.moomoo.com/0BaKzk?global_content=%7B%22invite%22%3A77345465%7D'   # Moomoo Canada referral (invite code 77345465)
 WEALTHSIMPLE_REF_URL = 'https://wealthsimple.com/invite/4CAYHA'                        # paste Wealthsimple referral link here to show it
 WS_DISCLOSURE='Any opinions expressed in this content are solely my own and not the views or opinions of Wealthsimple. If you click on referral links in this piece and sign up for a Wealthsimple account I may receive a commission.'
-MOOMOO_OFFER_ENDS=datetime.date(2026,10,31)  # Moomoo coupon promo end: Moomoo mentions drop off automatically on the first build after this
+MOOMOO_OFFER_ENDS=None  # active Moomoo Canada referral
 REFERRALS=[r for r in (
     dict(name='Moomoo',url=MOOMOO_REF_URL,blurb='Trading app for Canadian and U.S. stocks, with TFSA and RRSP accounts.',
-         perk='C$100 in trading coupons when you deposit C$100+ (offer ends Oct 31, 2026)',ends=MOOMOO_OFFER_ENDS,disclosure='',
-         paid='Moomoo may pay MapleDividends (CHASELIST) a referral reward if you sign up and deposit C$100+'),
+         perk='Get 4% Match Rewards when you open and fund a Moomoo Canada account',ends=MOOMOO_OFFER_ENDS,disclosure='',
+         paid='Moomoo may pay MapleDividends (CHASELIST) a referral reward if you sign up and fund an account'),
     dict(name='Wealthsimple',url=WEALTHSIMPLE_REF_URL,blurb='Canadian investing app with TFSA, RRSP and FHSA accounts.',
          perk='we each get C$25 when you fund C$100+',ends=None,disclosure=WS_DISCLOSURE,
          paid='Wealthsimple pays MapleDividends (CHASELIST) C$25 if you sign up and fund C$100+'),
@@ -216,11 +216,11 @@ def main():
     write('/companies/',env.get_template('companies.html').render(title=f"TSX dividend stocks {TODAY.year}: list of Canadian dividend payers | MapleDividends",crumb="Companies",description="Canadian TSX dividend stocks with verified latest dividend, frequency and ex-date.",path='/companies/',rows=companies,**common))
     write('/dividend-calculator/',env.get_template('calculator.html').render(title="Dividend income calculator: DRIP growth & monthly income | MapleDividends",description="Work out the dividend income from an investment, what it could grow to with dividends reinvested (DRIP), and how much you'd need to invest for a target monthly income. Free, no sign-up, maths only.",path='/dividend-calculator/',crumb="Dividend calculator",**common))
     brokers=[
+        dict(name='Moomoo Canada',url=MOOMOO_REF_URL or 'https://www.moomoo.com/ca',rel='sponsored nofollow noopener' if MOOMOO_REF_URL else 'noopener nofollow',tag='Referral link · 4% Match Rewards' if MOOMOO_REF_URL else '',tsx_fee='Low per-share / flat fee',usd_note='USD trading & low FX fees',drip='Check account terms',accounts='TFSA, RRSP, Non-reg',best_for='Charts, data & active U.S./CAD traders'),
         dict(name='Wealthsimple',url=WEALTHSIMPLE_REF_URL,rel='sponsored nofollow noopener',tag='Referral link' if WEALTHSIMPLE_REF_URL else '',tsx_fee='$0',usd_note='Free with $100k+ (or $10/mo)',drip='Yes (fractional)',accounts='TFSA, RRSP, FHSA, Non-reg',best_for='Simple $0 CAD dividend investing'),
         dict(name='Questrade',url='https://www.questrade.com/',rel='noopener nofollow',tag='',tsx_fee='$0 stocks & ETFs',usd_note='Free USD accounts (Norbert\'s Gambit)',drip='Yes (whole shares)',accounts='TFSA, RRSP, FHSA, RESP, Non-reg',best_for='CAD + USD dividend portfolios'),
         dict(name='National Bank Direct Brokerage',url='https://nbdb.ca/',rel='noopener nofollow',tag='',tsx_fee='$0 online',usd_note='USD accounts included (check annual fee waivers)',drip='Yes (whole shares)',accounts='TFSA, RRSP, FHSA, RESP, Non-reg',best_for='Zero-commission big-bank platform'),
         dict(name='Qtrade Direct Investing',url='https://www.qtrade.ca/',rel='noopener nofollow',tag='',tsx_fee='$8.75 ($0 on 100+ ETFs)',usd_note='USD accounts available',drip='Yes (whole shares)',accounts='TFSA, RRSP, FHSA, RESP, Non-reg',best_for='Research tools & customer support'),
-        dict(name='Moomoo Canada',url=MOOMOO_REF_URL or 'https://www.moomoo.com/ca',rel='sponsored nofollow noopener' if MOOMOO_REF_URL else 'noopener nofollow',tag='Referral link' if MOOMOO_REF_URL else '',tsx_fee='Low per-share / flat fee',usd_note='USD trading & low FX fees',drip='Check account terms',accounts='TFSA, RRSP, Non-reg',best_for='Charts, data & active U.S./CAD traders'),
     ]
     write('/brokers/',env.get_template('brokers.html').render(title=f"Best Canadian brokerages for dividend stocks {TODAY.year}: TFSA, RRSP & DRIP | MapleDividends",description="Compare Canadian online brokerages for TSX and U.S. dividend stocks: commissions, USD accounts, automatic DRIP, and TFSA/RRSP/FHSA support.",path='/brokers/',crumb="Canadian dividend brokerages",brokers=brokers,**common))
     ws=next((r for r in REFERRALS if r['name']=='Wealthsimple'),None)  # Canada Strong Fund Watch: one Wealthsimple referral line
