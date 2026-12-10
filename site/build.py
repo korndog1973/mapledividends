@@ -148,7 +148,8 @@ def main():
     os.makedirs(DIST)
     for f in os.listdir(os.path.join(ROOT,'site','static')): shutil.copy(os.path.join(ROOT,'site','static',f),DIST)
     import roast  # Joke of the Day 🥞 (data/jokes.json), one per build date
-    common=dict(year=TODAY.year,joke=roast.joke(ROOT,TODAY),beacon_token=BEACON_TOKEN,referrals=REFERRALS,site_url=SITE_URL,build_id=TODAY.strftime('%Y%m%d'),build_date_human=dh(TODAY),fresh_when=fresh_when())
+    css_hash=f"{zlib.crc32(open(os.path.join(ROOT,'site','static','style.css'),'rb').read())&0xffffffff:08x}"
+    common=dict(year=TODAY.year,joke=roast.joke(ROOT,TODAY),beacon_token=BEACON_TOKEN,referrals=REFERRALS,site_url=SITE_URL,build_id=f"{TODAY.strftime('%Y%m%d')}-{css_hash}",build_date_human=dh(TODAY),fresh_when=fresh_when())
     urls=[]; companies=[]; upcoming=[]; changes=[]; recent=[]; allchg=[]; pending=[]
     seo.og_image(os.path.join(DIST,'og.png'),'Canadian dividend dates',['TSX ex-dates, pay dates, raises & cuts','checked against company filings'],'mapledividends.com · free · not advice')
     for t,c in sorted(data.items(),key=lambda kv:name_key(kv[1]['name'])):
@@ -238,6 +239,8 @@ def main():
     write('/us/',env.get_template('hub.html').render(title=f"U.S. dividend stocks for Canadians: dividend dates {TODAY.year} | MapleDividends",description=f"{len(usrows)} U.S. dividend stocks popular with Canadian investors: latest dividend, ex-date and pay date from SEC filings. Note the 15% U.S. withholding tax in a TFSA.",
           path='/us/',crumb='U.S. dividend stocks',h1=f"U.S. dividend stocks: dividend dates {TODAY.year}",intro="U.S. companies Canadians often hold, with each one's latest declared dividend. Amounts are in US$. U.S. dividends in a TFSA usually have 15% U.S. tax withheld; in an RRSP they generally don't (Canada–U.S. tax treaty). Not tax advice.",
           rows=usrows,upcoming=usup,base='/us/',sectors=seo.SECTORS,here=None,missing=[],more_link=('/stars-and-syrup/','Stars & Syrup: U.S. raises and cuts'),**common)); hub_static.append('/us/')
+    tk_idx=[dict(t=r['ticker'],n=r['name'],u=f"/dividends/{r['slug']}/") for r in companies]+[dict(t=r['ticker'],n=r['name'],u=f"/us/{r['slug']}/") for r in usrows]
+    json.dump(tk_idx,open(os.path.join(DIST,'tickers.json'),'w'),separators=(',',':'))
     popular=[latest[x] for x in ['ENB','TD','BNS','BMO','CM','FTS','CNR','BCE','T','TRP','EMA','SU'] if x in latest]
     nf="<h1>Page not found</h1><p>That page doesn't exist (or moved). These might help:</p><div class='nf-grid'><a href='/calendar/'>📅 Ex-dividend calendar</a><a href='/companies/'>🍁 All TSX companies</a><a href='/sectors/'>🏦 Stocks by sector</a><a href='/us/'>🇺🇸 U.S. dividend stocks</a><a href='/raises-and-cuts/'>💀 Raises &amp; cuts</a><a href='/'>🏠 Home</a></div>"
     nf+="<h2>Popular dividend pages</h2><ul class='pills'>"+''.join(f"<li><a href='/dividends/{r['slug']}/'>{r['ticker']}</a> <span class='muted small'>{r['name']}</span></li>" for r in popular)+"</ul>"
