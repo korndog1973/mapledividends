@@ -7,7 +7,7 @@
     <li><a href="{{ r.url }}" rel="sponsored nofollow noopener" target="_blank">Open a {{ r.name }} account</a> <span class="muted">{{ r.blurb|safe }}</span>
       <span class="ref-paid">Referral link: {{ r.paid }}.</span></li>{% endfor %}
   </ul>
-  <p class="refer-note">Not advice. <a href="/affiliate-disclosure/">Disclosure</a></p>{% for r in referrals if r.disclosure %}
+  <p class="refer-note">Not advice. <a href="/brokers/">Compare Canadian dividend brokerages →</a> · <a href="/affiliate-disclosure/">Disclosure</a></p>{% for r in referrals if r.disclosure %}
   <p class="ws-disc">{{ r.disclosure }}</p>{% endfor %}
 </aside>
 {% endif %}

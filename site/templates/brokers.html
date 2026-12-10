@@ -1,0 +1,68 @@
+{% extends "base.html" %}{% from "_signup.html" import signup %}{% block body %}
+<p class="crumbs"><a href="/">Home</a> › Canadian dividend brokerages</p>
+<section class="hero">
+  <h1>Canadian brokerages for dividend investors ({{ year }})</h1>
+  <p class="lead">A plain-English comparison of Canadian online brokerages for TSX and U.S. dividend stocks: commissions, TFSA/RRSP/FHSA support, USD accounts, and automatic DRIP.</p>
+</section>
+
+<section class="card">
+  <h2>Quick comparison</h2>
+  <p class="legend">Fees and features can change — always verify on the brokerage's official fee schedule before opening an account. Not financial advice.</p>
+  <table class="t">
+    <thead>
+      <tr>
+        <th>Brokerage</th>
+        <th>TSX stocks &amp; ETFs</th>
+        <th class="hide-sm">USD dividends</th>
+        <th>Auto DRIP</th>
+        <th class="hide-sm">Accounts</th>
+        <th>Best for</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in brokers %}
+      <tr>
+        <td>
+          <strong>{% if b.url %}<a href="{{ b.url }}" rel="{{ b.rel }}" target="_blank">{{ b.name }}</a>{% else %}{{ b.name }}{% endif %}</strong>
+          {% if b.tag %}<div class="small muted">{{ b.tag }}</div>{% endif %}
+        </td>
+        <td>{{ b.tsx_fee }}</td>
+        <td class="hide-sm">{{ b.usd_note }}</td>
+        <td>{{ b.drip }}</td>
+        <td class="hide-sm">{{ b.accounts }}</td>
+        <td>{{ b.best_for }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <h2>What matters most for Canadian dividend investors</h2>
+    <ul class="chg">
+      <li><strong>$0 TSX commissions:</strong> Reinvesting small quarterly or monthly dividends shouldn't get eaten by $9.95 trade fees.</li>
+      <li><strong>Automatic DRIP:</strong> Synthetic DRIP reinvests cash dividends automatically into whole (or fractional) shares with no commission.</li>
+      <li><strong>USD accounts for U.S. payers:</strong> Holding U.S. dividend stocks in an RRSP avoids the 15% U.S. withholding tax, and a USD sub-account avoids paying 1.5% FX conversion on every dividend payout.</li>
+      <li><strong>TFSA, RRSP &amp; FHSA coverage:</strong> Canadian eligible dividends grow tax-free in a TFSA or FHSA, and receive the dividend tax credit in a non-registered account.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Quick picks by investing style</h2>
+    <ul class="chg">
+      <li><strong>Simple CAD dividend portfolio:</strong> Wealthsimple or National Bank Direct Brokerage ($0 stock/ETF trades, clean apps, fractional/auto-reinvest options).</li>
+      <li><strong>Holding U.S. dividend stocks (USD):</strong> Questrade or National Bank Direct Brokerage (strong USD account support and Norbert's Gambit compatibility).</li>
+      <li><strong>Research tools &amp; customer support:</strong> Qtrade (consistently top-rated Canadian self-directed platform with free commission ETFs).</li>
+      <li><strong>Active traders &amp; market data:</strong> Moomoo Canada (low flat commissions and deep Level 2 / charting tools).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Disclosure</h2>
+  <p class="small muted">MapleDividends is general information, not financial advice. Some links on this page are referral or affiliate links — if you open and fund an account through one, MapleDividends (CHASELIST) may earn a referral bonus at no extra cost to you. See our <a href="/affiliate-disclosure/">affiliate disclosure</a>.</p>
+  {% for r in referrals if r.disclosure %}<p class="ws-disc">{{ r.disclosure }}</p>{% endfor %}
+</section>
+
+{{ signup(compact=true) }}
+{% endblock %}
