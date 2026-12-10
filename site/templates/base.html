@@ -30,7 +30,7 @@
 {% block head %}{% endblock %}
 </head>
 <body>
-<div class="ticker" aria-label="Market ticker (delayed prices from TradingView)">
+<div class="ticker" id="tv-ticker" aria-label="Market ticker (delayed prices from TradingView)">
 <!-- TradingView Widget BEGIN -->
 <div class="tradingview-widget-container">
   <div class="tradingview-widget-container__widget"></div>
@@ -62,20 +62,40 @@
 </div>
 <!-- TradingView Widget END -->
 </div>
+{%- set flag_us %}<svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#fff"/><g fill="#b22234"><rect y="0" width="24" height="1.23"/><rect y="2.46" width="24" height="1.23"/><rect y="4.92" width="24" height="1.23"/><rect y="7.38" width="24" height="1.23"/><rect y="9.85" width="24" height="1.23"/><rect y="12.31" width="24" height="1.23"/><rect y="14.77" width="24" height="1.23"/></g><rect width="10.2" height="8.62" fill="#3c3b6e"/></svg>{% endset -%}
+{%- set flag_ca %}<svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#fff"/><rect width="6" height="16" fill="#d80621"/><rect x="18" width="6" height="16" fill="#d80621"/><path fill="#d80621" d="M12 3.2l.8 2.4 1.6-.6-.6 1.7 1.7.3-.9 1.2.4.9-2.2-.2.2 2.4h-2l.2-2.4-2.2.2.4-.9-.9-1.2 1.7-.3-.6-1.7 1.6.6z"/></svg>{% endset -%}
+{%- set in_tracker = path and (path.startswith('/stars-and-syrup/') or path.startswith('/leaky-maple/') or path.startswith('/power-grid/') or path.startswith('/canada-strong-fund/') or path.startswith('/tariff-hit-list/')) -%}
 <header class="top">
   <div class="wrap nav">
-    <a class="brand" href="/">🍁 Maple<span>Dividends</span></a>
+    <div class="nav-brand-row">
+      <a class="brand" href="/">🍁 Maple<span>Dividends</span></a>
+      <form class="tk-jump" role="search" aria-label="Jump to ticker" autocomplete="off">
+        <label class="vh" for="tk-jump-in">Jump to ticker</label>
+        <input id="tk-jump-in" type="search" placeholder="Ticker (e.g. RY, ENB)" list="tk-jump-list" aria-label="Jump to ticker">
+        <datalist id="tk-jump-list"></datalist>
+      </form>
+    </div>
     <nav aria-label="Main">
       <a href="/calendar/"{% if path and path.startswith('/calendar/') %} aria-current="page"{% endif %}>Ex-dividend calendar</a>
       <a href="/raises-and-cuts/"{% if path and path.startswith('/raises-and-cuts/') %} aria-current="page"{% endif %}>Raises &amp; cuts</a>
       <a href="/companies/"{% if path and path.startswith('/companies/') %} aria-current="page"{% endif %}>Companies</a>
-      <a href="/compare/"{% if path == "/compare/" %} aria-current="page"{% endif %}>Compare dividends</a>
-      <a href="/dividend-calculator/"{% if path == "/dividend-calculator/" %} aria-current="page"{% endif %}>Dividend calculator</a>
-      <a href="/stars-and-syrup/"{% if path and path.startswith('/stars-and-syrup/') %} aria-current="page"{% endif %}>Stars &amp; Syrup 🇺🇸</a>
-      <a href="/leaky-maple/"{% if path and path.startswith('/leaky-maple/') %} aria-current="page"{% endif %}>Leaky vs Golden 🍁🥞</a>
-      <a href="/power-grid/"{% if path and path.startswith('/power-grid/') %} aria-current="page"{% endif %}>AI Power ⚡</a>
-      <a href="/canada-strong-fund/"{% if path and path.startswith('/canada-strong-fund/') %} aria-current="page"{% endif %}>Canada Strong Fund 🇨🇦</a>
-      <a href="/tariff-hit-list/"{% if path and path.startswith('/tariff-hit-list/') %} aria-current="page"{% endif %}>Tariff Hit List 🚧</a>
+      <a href="/compare/"{% if path == "/compare/" %} aria-current="page"{% endif %}>Compare</a>
+      <a href="/dividend-calculator/"{% if path == "/dividend-calculator/" %} aria-current="page"{% endif %}>Calculator</a>
+      <details class="nav-more"{% if in_tracker %} data-active="1"{% endif %}>
+        <summary>Trackers <span class="nav-caret" aria-hidden="true">▾</span></summary>
+        <div class="nav-menu">
+          <a href="/stars-and-syrup/"{% if path and path.startswith('/stars-and-syrup/') %} aria-current="page"{% endif %}>Stars &amp; Syrup {{ flag_us|safe }}</a>
+          <a href="/leaky-maple/"{% if path and path.startswith('/leaky-maple/') %} aria-current="page"{% endif %}>Leaky vs Golden 🍁🥞</a>
+          <a href="/power-grid/"{% if path and path.startswith('/power-grid/') %} aria-current="page"{% endif %}>AI Power ⚡</a>
+          <a href="/canada-strong-fund/"{% if path and path.startswith('/canada-strong-fund/') %} aria-current="page"{% endif %}>Canada Strong Fund {{ flag_ca|safe }}</a>
+          <a href="/tariff-hit-list/"{% if path and path.startswith('/tariff-hit-list/') %} aria-current="page"{% endif %}>Tariff Hit List 🚧</a>
+        </div>
+      </details>
+      <a class="nav-mob" href="/stars-and-syrup/"{% if path and path.startswith('/stars-and-syrup/') %} aria-current="page"{% endif %}>Stars &amp; Syrup {{ flag_us|safe }}</a>
+      <a class="nav-mob" href="/leaky-maple/"{% if path and path.startswith('/leaky-maple/') %} aria-current="page"{% endif %}>Leaky vs Golden 🍁🥞</a>
+      <a class="nav-mob" href="/power-grid/"{% if path and path.startswith('/power-grid/') %} aria-current="page"{% endif %}>AI Power ⚡</a>
+      <a class="nav-mob" href="/canada-strong-fund/"{% if path and path.startswith('/canada-strong-fund/') %} aria-current="page"{% endif %}>Canada Strong Fund {{ flag_ca|safe }}</a>
+      <a class="nav-mob" href="/tariff-hit-list/"{% if path and path.startswith('/tariff-hit-list/') %} aria-current="page"{% endif %}>Tariff Hit List 🚧</a>
     </nav>
   </div>
 </header>
@@ -93,19 +113,65 @@
 </footer>
 <script>
 /* Ticker tape (0018): TradingView's script (~0.5 MB, ~50 requests) loads only after our own page has finished loading
-   and the browser is idle, or on the first scroll/tap, so the dividend data paints first. Its 58px slot is reserved in CSS. */
+   and the browser is idle, or on the first scroll/tap, so the dividend data paints first. Collapses cleanly if blocked. */
 (function(){
-  var done=false;
+  var done=false, bar=document.getElementById('tv-ticker');
+  function hide(){ if(bar) bar.classList.add('tv-hide'); }
   function go(){
     if(done)return; done=true;
-    var cfg=document.getElementById('tv-tape-cfg'),box=cfg&&cfg.parentNode; if(!box)return;
+    var cfg=document.getElementById('tv-tape-cfg'),box=cfg&&cfg.parentNode; if(!box){hide();return;}
     var s=document.createElement('script');
     s.src='https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js'; s.async=true; s.text=cfg.textContent;
+    s.onerror=hide;
     box.appendChild(s);
+    setTimeout(function(){
+      if(!bar)return;
+      var f=bar.querySelector('iframe');
+      if(f && f.offsetHeight>20) bar.classList.add('tv-ready');
+      else hide();
+    },4500);
   }
   function idle(){ if('requestIdleCallback' in window) requestIdleCallback(go,{timeout:2500}); else setTimeout(go,1200); }
   ['scroll','touchstart','pointerdown','keydown'].forEach(function(e){addEventListener(e,go,{once:true,passive:true});});
   if(document.readyState==='complete') idle(); else addEventListener('load',idle,{once:true});
+})();
+/* Nav trackers dropdown: close on outside click or Escape */
+(function(){
+  var d=document.querySelector('.nav-more'); if(!d)return;
+  document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false;});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&d.open)d.open=false;});
+})();
+/* Quick ticker jump (/tickers.json loaded lazily on first focus) */
+(function(){
+  var f=document.querySelector('.tk-jump'), inp=document.getElementById('tk-jump-in'), dl=document.getElementById('tk-jump-list');
+  if(!f||!inp||!dl||!window.fetch)return;
+  var items=null, byKey={};
+  function load(){
+    if(items!==null)return Promise.resolve(items);
+    return fetch('/tickers.json').then(function(r){return r.ok?r.json():[];}).then(function(arr){
+      items=arr||[];
+      items.forEach(function(x){
+        var o=document.createElement('option');
+        o.value=x.t+' — '+x.n;
+        dl.appendChild(o);
+        byKey[x.t.toUpperCase()]=x.u;
+        byKey[(x.t+' — '+x.n).toUpperCase()]=x.u;
+      });
+      return items;
+    }).catch(function(){items=[];return items;});
+  }
+  function jump(raw){
+    var v=(raw||'').trim().toUpperCase(); if(!v)return;
+    var u=byKey[v]||byKey[v.split(/\s+[—-]\s+/)[0]];
+    if(!u&&items){
+      var m=items.find(function(x){return x.t.toUpperCase()===v||x.n.toUpperCase().indexOf(v)!==-1;});
+      if(m)u=m.u;
+    }
+    if(u) location.href=u;
+  }
+  inp.addEventListener('focus',load,{once:true});
+  inp.addEventListener('change',function(){if(byKey[inp.value.trim().toUpperCase()]) jump(inp.value);});
+  f.addEventListener('submit',function(e){e.preventDefault();load().then(function(){jump(inp.value);});});
 })();
 </script>
 {% if beacon_token %}<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ beacon_token }}"}'></script>{% endif %}
