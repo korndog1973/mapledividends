@@ -42,3 +42,5 @@ Free stack: Python, Jinja2, SEC EDGAR (public domain), Cloudflare Pages (static)
 Cloudflare Pages project "mapledividends"; output dir `dist`; custom domain mapledividends.com.
 Option A (recommended): GitHub repo + `.github/workflows/build.yml`. It refreshes twice a day and deploys with wrangler. Needs secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, plus variable SEC_UA.
 Option B (no GitHub): run `./build.sh` here, then `npx wrangler pages deploy dist --project-name=mapledividends` (needs a Cloudflare login/token). Data only refreshes when someone runs it.
+
+Contact: chaselist@proton.me
