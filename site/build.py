@@ -22,14 +22,14 @@ US_CHANGES=None  # set by syrup.build_us: Stars & Syrup raises/cuts for the Leak
 INDEXNOW_KEY='898225b7cda0c6da25d61f8790afcf9d'
 # Broker referral links shown in the "Start investing" box (home + company pages). Empty string = that broker isn't shown;
 # if both are empty the box and the referral wording on the disclosure pages disappear.
-MOOMOO_REF_URL='https://start.moomoo.com/0BaKzk?global_content=%7B%22invite%22%3A77345465%7D'   # Moomoo Canada referral (invite code 77345465)
+MOOMOO_REF_URL='https://j.moomoo.com/0KnjKO'   # Moomoo Canada referral (code J8U8DMTM)
 WEALTHSIMPLE_REF_URL = 'https://wealthsimple.com/invite/4CAYHA'                        # paste Wealthsimple referral link here to show it
 WS_DISCLOSURE='Any opinions expressed in this content are solely my own and not the views or opinions of Wealthsimple. If you click on referral links in this piece and sign up for a Wealthsimple account I may receive a commission.'
-MOOMOO_OFFER_ENDS=None  # active Moomoo Canada referral
+MOOMOO_OFFER_ENDS=datetime.date(2026,10,31)  # Moomoo coupon promo end: Moomoo mentions drop off automatically on the first build after this
 REFERRALS=[r for r in (
     dict(name='Moomoo',url=MOOMOO_REF_URL,blurb='Trading app for Canadian and U.S. stocks, with TFSA and RRSP accounts.',
-         perk='Get 4% Match Rewards when you open and fund a Moomoo Canada account',ends=MOOMOO_OFFER_ENDS,disclosure='',
-         paid='Moomoo may pay MapleDividends (CHASELIST) a referral reward if you sign up and fund an account'),
+         perk='C$100 in trading coupons when you deposit C$100+ (offer ends Oct 31, 2026)',ends=MOOMOO_OFFER_ENDS,disclosure='',
+         paid='Moomoo may pay MapleDividends (CHASELIST) a referral reward if you sign up and deposit C$100+'),
     dict(name='Wealthsimple',url=WEALTHSIMPLE_REF_URL,blurb='Canadian investing app with TFSA, RRSP and FHSA accounts.',
          perk='we each get C$25 when you fund C$100+',ends=None,disclosure=WS_DISCLOSURE,
          paid='Wealthsimple pays MapleDividends (CHASELIST) C$25 if you sign up and fund C$100+'),
@@ -56,18 +56,9 @@ def display_name(n):
 def name_key(n): return n.lower().removeprefix('the ')
 import seo
 env.globals['breadcrumb_ld']=lambda path,leaf: seo.ld_breadcrumbs(SITE_URL,path,leaf)
-# Company-page corrections verified against the issuer's November 27, 2026 SEC exhibit.
-# Leave the data key (BEP) unchanged for the existing URL and comparison lookup.
-BEPS_DRIP = dict(
-    text=("Brookfield Renewable Partners ended its distribution reinvestment plan effective Nov 27, 2026. "
-          "Participants will receive the Dec 21, 2026 distribution in cash."),
-    source='https://www.sec.gov/Archives/edgar/data/1533232/000117184326007742/exh_991.htm',
-)
-
-def ticker_extras(c,Lh,regs,path,market='TSX',display_ticker=None):
+def ticker_extras(c,Lh,regs,path,market='TSX'):
     """FAQ + Dataset/FAQPage JSON-LD + per-ticker OG card for a company page (facts already on the page only)."""
-    s=slug(c['ticker']); t=display_ticker or c['ticker']
-    c=dict(c,ticker=t)
+    t=c['ticker']; s=slug(t)
     up=sorted([r for r in regs if D(r['record'])>=TODAY],key=lambda r:r['record'])
     nxt=dict(up[0],amount_h=money(up[0]['amount'],up[0]['currency'])) if up else None
     faqs=seo.faq(c,Lh,nxt,dh)
@@ -148,8 +139,7 @@ def main():
     os.makedirs(DIST)
     for f in os.listdir(os.path.join(ROOT,'site','static')): shutil.copy(os.path.join(ROOT,'site','static',f),DIST)
     import roast  # Joke of the Day 🥞 (data/jokes.json), one per build date
-    css_hash=f"{zlib.crc32(open(os.path.join(ROOT,'site','static','style.css'),'rb').read())&0xffffffff:08x}"
-    common=dict(year=TODAY.year,joke=roast.joke(ROOT,TODAY),beacon_token=BEACON_TOKEN,referrals=REFERRALS,site_url=SITE_URL,build_id=f"{TODAY.strftime('%Y%m%d')}-{css_hash}",build_date_human=dh(TODAY),fresh_when=fresh_when())
+    common=dict(year=TODAY.year,joke=roast.joke(ROOT,TODAY),beacon_token=BEACON_TOKEN,referrals=REFERRALS,site_url=SITE_URL,build_id=TODAY.strftime('%Y%m%d'),build_date_human=dh(TODAY),fresh_when=fresh_when())
     urls=[]; companies=[]; upcoming=[]; changes=[]; recent=[]; allchg=[]; pending=[]
     seo.og_image(os.path.join(DIST,'og.png'),'Canadian dividend dates',['TSX ex-dates, pay dates, raises & cuts','checked against company filings'],'mapledividends.com · free · not advice')
     for t,c in sorted(data.items(),key=lambda kv:name_key(kv[1]['name'])):
@@ -166,24 +156,19 @@ def main():
         for r in regs:
             if r.get('drip_kw'):
                 drip=dict(text=("The company's filing mentions a dividend reinvestment plan"+(f" with a {r['drip_disc']}% discount" if r.get('drip_disc') else "")+f" (filing dated {dh(r['file_date'])})."),source=r['source']); break
-        display_ticker=t
-        if t=='BEP':
-            display_ticker='BEP.UN'
-            Lh['unit']='LP unit'
-            drip=BEPS_DRIP
         name=c['name']
-        title=seo_title(name,display_ticker,TODAY.year)
-        desc=seo_desc(name,display_ticker,Lh,fq,'TSX',L['record'],"Dividend history, raises and cuts, and DRIP info from company filings.")
-        pending.append((s,t,f"/dividends/{s}/",dict(title=title,description=desc,path=f"/dividends/{s}/",c=dict(c,ticker=display_ticker),compare_ticker=t,L=Lh,history=hist,drip=drip,start_h=dh(START),**ticker_extras(c,Lh,regs+c['special'],f"/dividends/{s}/",display_ticker=display_ticker),**common)))
+        title=seo_title(name,t,TODAY.year)
+        desc=seo_desc(name,t,Lh,fq,'TSX',L['record'],"Dividend history, raises and cuts, and DRIP info from company filings.")
+        pending.append((s,t,f"/dividends/{s}/",dict(title=title,description=desc,path=f"/dividends/{s}/",c=c,L=Lh,history=hist,drip=drip,start_h=dh(START),**ticker_extras(c,Lh,regs+c['special'],f"/dividends/{s}/"),**common)))
         urls.append((f"/dividends/{s}/",L['file_date']))
         companies.append(dict(slug=s,ticker=t,name=name,amount_h=Lh['amount_h'],freq=fq,ex_h=Lh['ex_h']))
         for r in regs+c['special']:
             if TODAY-datetime.timedelta(days=30)<=D(r['record'])<TODAY: recent.append(dict(slug=s,ticker=t,name=name,ex=r['record'],ex_h=dh(r['record']),pay_h=dh(r['pay']),amount_h=money(r['amount'],r['currency'])+(' (special)' if r in c['special'] else ''),freq=fq))
-            if D(r['record'])>=TODAY: upcoming.append(dict(slug=s,ticker=t,name=name,ex=r['record'],ex_h=dh(r['record']),pay_h=dh(r['pay']),amount_h=money(r['amount'],r['currency'])+(' (special)' if r in c['special'] else ''),freq=fq,regular=r not in c['special']))
+            if D(r['record'])>=TODAY: upcoming.append(dict(slug=s,ticker=t,name=name,ex=r['record'],ex_h=dh(r['record']),pay_h=dh(r['pay']),amount_h=money(r['amount'],r['currency'])+(' (special)' if r in c['special'] else ''),freq=fq))
         # dated by the filing that FIRST announced the new rate; changes whose timing we can't pin down (missing declaration) are left off
         if ch['kind'] in ('raise','cut') and not ch['gap']:
             fd=D(ch['first_filed']); wk=fd-datetime.timedelta(days=fd.weekday()); a,b=ch['decl'],ch['prev']
-            row=dict(slug=s,ticker=t,name=name,kind=ch['kind'],kind_h='Deadly 💀' if ch['kind']=='raise' else 'Not Deadly 👎',pct_h=f"{ch['pct']:+.1f}%",prev_h=money(b['amount'],b['currency']),amount_h=money(a['amount'],a['currency']),ex_h=dh(a['record']),week=wk,filed=ch['first_filed'],pct=ch['pct'],filed_h=dh(ch['first_filed']),source=a['source'])
+            row=dict(slug=s,ticker=t,name=name,kind=ch['kind'],kind_h='Deadly 💀' if ch['kind']=='raise' else 'Not Deadly 👎',pct_h=f"{ch['pct']:+.1f}%",prev_h=money(b['amount'],b['currency']),amount_h=money(a['amount'],a['currency']),ex_h=dh(a['record']),week=wk,filed=ch['first_filed'],pct=ch['pct'],filed_h=dh(ch['first_filed']))
             allchg.append(row)  # every datable raise/cut (Leaky Maple falls back to the latest one if the window is empty)
             if fd>=TODAY-datetime.timedelta(weeks=12): changes.append(row)
     upcoming.sort(key=lambda e:(e['ex'],e['name'])); changes.sort(key=lambda c:c['filed'],reverse=True)
@@ -204,25 +189,14 @@ def main():
     groups=[dict(date_h=dh(k),rows=list(v)) for k,v in __import__('itertools').groupby(upcoming,key=lambda e:e['ex'])]
     weeks=[dict(week_h=dh(k),rows=list(v)) for k,v in __import__('itertools').groupby(changes,key=lambda c:c['week'])]
     import syrup; us_static,us_urls=syrup.build_us(sys.modules[__name__],common)  # Stars & Syrup (U.S. section)
-    import leaky; lm,lm_static=leaky.build(sys.modules[__name__],common,allchg,US_CHANGES,CA_REGS,US_REGS)  # Leaky Maple vs Golden Pour
     import compare; compare_path=compare.build(sys.modules[__name__],common)
+    import leaky; lm,lm_static=leaky.build(sys.modules[__name__],common,allchg,US_CHANGES,CA_REGS,US_REGS)  # Leaky Maple vs Golden Pour
     import power; pg_static,pg=power.build(sys.modules[__name__],common)  # Data Centre & AI Power Tracker
     import ask; ask.build(sys.modules[__name__])  # Ask MapleDividends chat data (dist/ask-data.json, read by functions/api/ask.js)
-    from weekly import weekly_digest
-    weekly=weekly_digest(TODAY,upcoming,changes,CA_REGS,money,dh)
-    write('/',env.get_template('index.html').render(weekly=weekly,leaky=lm,power=pg,ld=seo.ld_home(SITE_URL),title=f"MapleDividends: Canadian dividend calendar {TODAY.year}, raises & cuts, DRIP info",description="Upcoming TSX ex-dividend dates, dividend raises and cuts, and DRIP info for Canadian dividend stocks, checked against company filings.",path='/',upcoming=upcoming,changes=changes,n_companies=len(companies),**common))
+    write('/',env.get_template('index.html').render(leaky=lm,power=pg,ld=seo.ld_home(SITE_URL),title=f"MapleDividends: Canadian dividend calendar {TODAY.year}, raises & cuts, DRIP info",description="Upcoming TSX ex-dividend dates, dividend raises and cuts, and DRIP info for Canadian dividend stocks, checked against company filings.",path='/',upcoming=upcoming,changes=changes,n_companies=len(companies),**common))
     write('/calendar/',env.get_template('calendar.html').render(title=f"TSX ex-dividend calendar {TODAY.year}: upcoming Canadian ex-dates | MapleDividends",crumb="Ex-dividend calendar",description="Upcoming ex-dividend dates for TSX-listed Canadian dividend stocks, with amounts and pay dates, checked against company filings.",path='/calendar/',groups=groups,rgroups=rgroups,today_h=dh(TODAY),**common))
     write('/raises-and-cuts/',env.get_template('raises.html').render(title=f"Deadly / Not Deadly: Canadian dividend raises & cuts {TODAY.year} | MapleDividends",crumb="Raises & cuts",description="Deadly or Not Deadly: weekly list of TSX dividend raises and cuts (increases and decreases), checked against company filings.",path='/raises-and-cuts/',weeks=weeks,**common))
     write('/companies/',env.get_template('companies.html').render(title=f"TSX dividend stocks {TODAY.year}: list of Canadian dividend payers | MapleDividends",crumb="Companies",description="Canadian TSX dividend stocks with verified latest dividend, frequency and ex-date.",path='/companies/',rows=companies,**common))
-    write('/dividend-calculator/',env.get_template('calculator.html').render(title="Dividend income calculator: DRIP growth & monthly income | MapleDividends",description="Work out the dividend income from an investment, what it could grow to with dividends reinvested (DRIP), and how much you'd need to invest for a target monthly income. Free, no sign-up, maths only.",path='/dividend-calculator/',crumb="Dividend calculator",**common))
-    brokers=[
-        dict(name='Moomoo Canada',url=MOOMOO_REF_URL or 'https://www.moomoo.com/ca',rel='sponsored nofollow noopener' if MOOMOO_REF_URL else 'noopener nofollow',tag='Referral link · 4% Match Rewards' if MOOMOO_REF_URL else '',tsx_fee='Low per-share / flat fee',usd_note='USD trading & low FX fees',drip='Check account terms',accounts='TFSA, RRSP, Non-reg',best_for='Charts, data & active U.S./CAD traders'),
-        dict(name='Wealthsimple',url=WEALTHSIMPLE_REF_URL,rel='sponsored nofollow noopener',tag='Referral link' if WEALTHSIMPLE_REF_URL else '',tsx_fee='$0',usd_note='Free with $100k+ (or $10/mo)',drip='Yes (fractional)',accounts='TFSA, RRSP, FHSA, Non-reg',best_for='Simple $0 CAD dividend investing'),
-        dict(name='Questrade',url='https://www.questrade.com/',rel='noopener nofollow',tag='',tsx_fee='$0 stocks & ETFs',usd_note='Free USD accounts (Norbert\'s Gambit)',drip='Yes (whole shares)',accounts='TFSA, RRSP, FHSA, RESP, Non-reg',best_for='CAD + USD dividend portfolios'),
-        dict(name='National Bank Direct Brokerage',url='https://nbdb.ca/',rel='noopener nofollow',tag='',tsx_fee='$0 online',usd_note='USD accounts included (check annual fee waivers)',drip='Yes (whole shares)',accounts='TFSA, RRSP, FHSA, RESP, Non-reg',best_for='Zero-commission big-bank platform'),
-        dict(name='Qtrade Direct Investing',url='https://www.qtrade.ca/',rel='noopener nofollow',tag='',tsx_fee='$8.75 ($0 on 100+ ETFs)',usd_note='USD accounts available',drip='Yes (whole shares)',accounts='TFSA, RRSP, FHSA, RESP, Non-reg',best_for='Research tools & customer support'),
-    ]
-    write('/brokers/',env.get_template('brokers.html').render(title=f"Best Canadian brokerages for dividend stocks {TODAY.year}: TFSA, RRSP & DRIP | MapleDividends",description="Compare Canadian online brokerages for TSX and U.S. dividend stocks: commissions, USD accounts, automatic DRIP, and TFSA/RRSP/FHSA support.",path='/brokers/',crumb="Canadian dividend brokerages",brokers=brokers,**common))
     ws=next((r for r in REFERRALS if r['name']=='Wealthsimple'),None)  # Canada Strong Fund Watch: one Wealthsimple referral line
     write('/canada-strong-fund/',env.get_template('canada_fund.html').render(title="Canada Strong Fund & Notes: can I buy yet? Early 2027 | MapleDividends",crumb="Canada Strong Fund Watch",description="Not yet. Budget 2026 says Canadians can buy in through Canada Strong Notes, a principal protected note, targeted for early 2027. What's known on terms, TFSA and fees, with sources.",path='/canada-strong-fund/',updated_h=dh(CSF_UPDATED),ws=ws,src=CSF_SOURCES,**common))
     thl=json.load(open(os.path.join(ROOT,'data','tariff_hit_list.json')))  # Tariff Hit List: hand-checked rows, every one sourced
@@ -247,14 +221,12 @@ def main():
     write('/us/',env.get_template('hub.html').render(title=f"U.S. dividend stocks for Canadians: dividend dates {TODAY.year} | MapleDividends",description=f"{len(usrows)} U.S. dividend stocks popular with Canadian investors: latest dividend, ex-date and pay date from SEC filings. Note the 15% U.S. withholding tax in a TFSA.",
           path='/us/',crumb='U.S. dividend stocks',h1=f"U.S. dividend stocks: dividend dates {TODAY.year}",intro="U.S. companies Canadians often hold, with each one's latest declared dividend. Amounts are in US$. U.S. dividends in a TFSA usually have 15% U.S. tax withheld; in an RRSP they generally don't (Canada–U.S. tax treaty). Not tax advice.",
           rows=usrows,upcoming=usup,base='/us/',sectors=seo.SECTORS,here=None,missing=[],more_link=('/stars-and-syrup/','Stars & Syrup: U.S. raises and cuts'),**common)); hub_static.append('/us/')
-    tk_idx=[dict(t=r['ticker'],n=r['name'],u=f"/dividends/{r['slug']}/") for r in companies]+[dict(t=r['ticker'],n=r['name'],u=f"/us/{r['slug']}/") for r in usrows]
-    json.dump(tk_idx,open(os.path.join(DIST,'tickers.json'),'w'),separators=(',',':'))
     popular=[latest[x] for x in ['ENB','TD','BNS','BMO','CM','FTS','CNR','BCE','T','TRP','EMA','SU'] if x in latest]
     nf="<h1>Page not found</h1><p>That page doesn't exist (or moved). These might help:</p><div class='nf-grid'><a href='/calendar/'>📅 Ex-dividend calendar</a><a href='/companies/'>🍁 All TSX companies</a><a href='/sectors/'>🏦 Stocks by sector</a><a href='/us/'>🇺🇸 U.S. dividend stocks</a><a href='/raises-and-cuts/'>💀 Raises &amp; cuts</a><a href='/'>🏠 Home</a></div>"
     nf+="<h2>Popular dividend pages</h2><ul class='pills'>"+''.join(f"<li><a href='/dividends/{r['slug']}/'>{r['ticker']}</a> <span class='muted small'>{r['name']}</span></li>" for r in popular)+"</ul>"
     nf+="<p class='small muted'>Looking for a company we don't cover yet? Email "+CONTACT_TXT+".</p>"
     write('/404.html',env.get_template('page.html').render(title="Page not found | MapleDividends",description="Page not found.",path='/404.html',noindex=True,content=nf,**common))
-    static=['/',compare_path,'/calendar/','/raises-and-cuts/','/companies/','/dividend-calculator/','/brokers/','/canada-strong-fund/','/tariff-hit-list/']+hub_static+lm_static+us_static+pg_static+list(PAGES); urls+=us_urls
+    static=['/',compare_path,'/calendar/','/raises-and-cuts/','/companies/','/canada-strong-fund/','/tariff-hit-list/']+hub_static+lm_static+us_static+pg_static+list(PAGES); urls+=us_urls
     sm=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm+=[f"<url><loc>{SITE_URL}{u}</loc><lastmod>{TODAY.isoformat()}</lastmod></url>" for u in static]
     sm+=[f"<url><loc>{SITE_URL}{u}</loc><lastmod>{lm}</lastmod></url>" for u,lm in urls]
@@ -264,8 +236,8 @@ def main():
     n=sum(1 for _ in __import__('glob').glob(os.path.join(DIST,'**','*.html'),recursive=True))
     stats=dict(build_date=TODAY.isoformat(),html_pages=n,company_pages=len(companies),upcoming_exdates=len(upcoming),raises_cuts_12w=len(changes))
     json.dump(stats,open(os.path.join(ROOT,'data','build_stats.json'),'w'),indent=1); print(stats)
-CONTACT="hello@mapledividends.com"
-CONTACT_TXT="hello [at] mapledividends.com"  # written out so Cloudflare email obfuscation doesn't create /cdn-cgi/ links Google reports as 4xx
+CONTACT="chaselist@proton.me"
+CONTACT_TXT="chaselist [at] proton.me"  # written out so Cloudflare email obfuscation doesn't create /cdn-cgi/ links Google reports as 4xx
 CSF_UPDATED=datetime.date(2026,11,12)  # bump when the Canada Strong Fund Watch facts change
 CSF_SOURCES=dict(cbc='https://www.cbc.ca/news/politics/sovereign-wealth-fund-update-9.7387449',backgrounder='https://budget.canada.ca/2026/report-rapport/pdf/backgrounder-canada-strong-fund.pdf',keymeasures='https://www.canada.ca/en/department-finance/news/2026/11/budget-2026-key-measures.html')
 PAGES={
