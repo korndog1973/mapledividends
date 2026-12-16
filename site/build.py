@@ -162,16 +162,18 @@ def main():
         pending.append((s,t,f"/dividends/{s}/",dict(title=title,description=desc,path=f"/dividends/{s}/",c=c,L=Lh,history=hist,drip=drip,start_h=dh(START),**ticker_extras(c,Lh,regs+c['special'],f"/dividends/{s}/"),**common)))
         urls.append((f"/dividends/{s}/",L['file_date']))
         companies.append(dict(slug=s,ticker=t,name=name,amount_h=Lh['amount_h'],freq=fq,ex_h=Lh['ex_h']))
-        for r in regs+c['special']:
+        for r, regular in [(r,True) for r in regs]+[(r,False) for r in c['special']]:
             if TODAY-datetime.timedelta(days=30)<=D(r['record'])<TODAY: recent.append(dict(slug=s,ticker=t,name=name,ex=r['record'],ex_h=dh(r['record']),pay_h=dh(r['pay']),amount_h=money(r['amount'],r['currency'])+(' (special)' if r in c['special'] else ''),freq=fq))
-            if D(r['record'])>=TODAY: upcoming.append(dict(slug=s,ticker=t,name=name,ex=r['record'],ex_h=dh(r['record']),pay_h=dh(r['pay']),amount_h=money(r['amount'],r['currency'])+(' (special)' if r in c['special'] else ''),freq=fq))
+            if D(r['record'])>=TODAY: upcoming.append(dict(slug=s,ticker=t,name=name,ex=r['record'],ex_h=dh(r['record']),pay_h=dh(r['pay']),amount_h=money(r['amount'],r['currency'])+(' (special)' if r in c['special'] else ''),freq=fq,regular=regular))
         # dated by the filing that FIRST announced the new rate; changes whose timing we can't pin down (missing declaration) are left off
         if ch['kind'] in ('raise','cut') and not ch['gap']:
             fd=D(ch['first_filed']); wk=fd-datetime.timedelta(days=fd.weekday()); a,b=ch['decl'],ch['prev']
-            row=dict(slug=s,ticker=t,name=name,kind=ch['kind'],kind_h='Deadly 💀' if ch['kind']=='raise' else 'Not Deadly 👎',pct_h=f"{ch['pct']:+.1f}%",prev_h=money(b['amount'],b['currency']),amount_h=money(a['amount'],a['currency']),ex_h=dh(a['record']),week=wk,filed=ch['first_filed'],pct=ch['pct'],filed_h=dh(ch['first_filed']))
+            row=dict(slug=s,ticker=t,name=name,kind=ch['kind'],kind_h='Deadly 💀' if ch['kind']=='raise' else 'Not Deadly 👎',pct_h=f"{ch['pct']:+.1f}%",prev_h=money(b['amount'],b['currency']),amount_h=money(a['amount'],a['currency']),ex_h=dh(a['record']),week=wk,filed=ch['first_filed'],pct=ch['pct'],filed_h=dh(ch['first_filed']),source=a['source'])
             allchg.append(row)  # every datable raise/cut (Leaky Maple falls back to the latest one if the window is empty)
             if fd>=TODAY-datetime.timedelta(weeks=12): changes.append(row)
     upcoming.sort(key=lambda e:(e['ex'],e['name'])); changes.sort(key=lambda c:c['filed'],reverse=True)
+    from weekly import weekly_digest
+    weekly = weekly_digest(TODAY, upcoming, changes, CA_REGS, money, dh)
     # internal links: 'Same sector' + 'Next ex-dates' blocks, then render the deferred company pages
     latest={r['ticker']:r for r in companies}
     for s_,t_,p_,kw in pending:
@@ -193,7 +195,7 @@ def main():
     import leaky; lm,lm_static=leaky.build(sys.modules[__name__],common,allchg,US_CHANGES,CA_REGS,US_REGS)  # Leaky Maple vs Golden Pour
     import power; pg_static,pg=power.build(sys.modules[__name__],common)  # Data Centre & AI Power Tracker
     import ask; ask.build(sys.modules[__name__])  # Ask MapleDividends chat data (dist/ask-data.json, read by functions/api/ask.js)
-    write('/',env.get_template('index.html').render(leaky=lm,power=pg,ld=seo.ld_home(SITE_URL),title=f"MapleDividends: Canadian dividend calendar {TODAY.year}, raises & cuts, DRIP info",description="Upcoming TSX ex-dividend dates, dividend raises and cuts, and DRIP info for Canadian dividend stocks, checked against company filings.",path='/',upcoming=upcoming,changes=changes,n_companies=len(companies),**common))
+    write('/',env.get_template('index.html').render(leaky=lm,power=pg,weekly=weekly,ld=seo.ld_home(SITE_URL),title=f"MapleDividends: Canadian dividend calendar {TODAY.year}, raises & cuts, DRIP info",description="Upcoming TSX ex-dividend dates, dividend raises and cuts, and DRIP info for Canadian dividend stocks, checked against company filings.",path='/',upcoming=upcoming,changes=changes,n_companies=len(companies),**common))
     write('/calendar/',env.get_template('calendar.html').render(title=f"TSX ex-dividend calendar {TODAY.year}: upcoming Canadian ex-dates | MapleDividends",crumb="Ex-dividend calendar",description="Upcoming ex-dividend dates for TSX-listed Canadian dividend stocks, with amounts and pay dates, checked against company filings.",path='/calendar/',groups=groups,rgroups=rgroups,today_h=dh(TODAY),**common))
     write('/raises-and-cuts/',env.get_template('raises.html').render(title=f"Deadly / Not Deadly: Canadian dividend raises & cuts {TODAY.year} | MapleDividends",crumb="Raises & cuts",description="Deadly or Not Deadly: weekly list of TSX dividend raises and cuts (increases and decreases), checked against company filings.",path='/raises-and-cuts/',weeks=weeks,**common))
     write('/companies/',env.get_template('companies.html').render(title=f"TSX dividend stocks {TODAY.year}: list of Canadian dividend payers | MapleDividends",crumb="Companies",description="Canadian TSX dividend stocks with verified latest dividend, frequency and ex-date.",path='/companies/',rows=companies,**common))
@@ -236,8 +238,8 @@ def main():
     n=sum(1 for _ in __import__('glob').glob(os.path.join(DIST,'**','*.html'),recursive=True))
     stats=dict(build_date=TODAY.isoformat(),html_pages=n,company_pages=len(companies),upcoming_exdates=len(upcoming),raises_cuts_12w=len(changes))
     json.dump(stats,open(os.path.join(ROOT,'data','build_stats.json'),'w'),indent=1); print(stats)
-CONTACT="chaselist@proton.me"
-CONTACT_TXT="chaselist [at] proton.me"  # written out so Cloudflare email obfuscation doesn't create /cdn-cgi/ links Google reports as 4xx
+CONTACT="hello@mapledividends.com"
+CONTACT_TXT="hello [at] mapledividends.com"  # written out so Cloudflare email obfuscation doesn't create /cdn-cgi/ links Google reports as 4xx
 CSF_UPDATED=datetime.date(2026,11,12)  # bump when the Canada Strong Fund Watch facts change
 CSF_SOURCES=dict(cbc='https://www.cbc.ca/news/politics/sovereign-wealth-fund-update-9.7387449',backgrounder='https://budget.canada.ca/2026/report-rapport/pdf/backgrounder-canada-strong-fund.pdf',keymeasures='https://www.canada.ca/en/department-finance/news/2026/11/budget-2026-key-measures.html')
 PAGES={
