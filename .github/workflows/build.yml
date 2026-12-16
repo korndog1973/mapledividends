@@ -40,7 +40,7 @@ jobs:
           key: edgar-cache-${{ github.run_id }}
           restore-keys: edgar-cache-
       - name: Build (full EDGAR fetch + parse + site)
-        run: ./build.sh
+        run: bash build.sh
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
