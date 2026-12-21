@@ -238,8 +238,8 @@ def main():
     n=sum(1 for _ in __import__('glob').glob(os.path.join(DIST,'**','*.html'),recursive=True))
     stats=dict(build_date=TODAY.isoformat(),html_pages=n,company_pages=len(companies),upcoming_exdates=len(upcoming),raises_cuts_12w=len(changes))
     json.dump(stats,open(os.path.join(ROOT,'data','build_stats.json'),'w'),indent=1); print(stats)
-CONTACT="chaselist@proton.me"
-CONTACT_TXT="chaselist [at] proton.me"  # written out so Cloudflare email obfuscation doesn't create /cdn-cgi/ links Google reports as 4xx
+CONTACT="hello@mapledividends.com"
+CONTACT_TXT="hello [at] mapledividends.com"  # written out so Cloudflare email obfuscation doesn't create /cdn-cgi/ links Google reports as 4xx
 CSF_UPDATED=datetime.date(2026,11,12)  # bump when the Canada Strong Fund Watch facts change
 CSF_SOURCES=dict(cbc='https://www.cbc.ca/news/politics/sovereign-wealth-fund-update-9.7387449',backgrounder='https://budget.canada.ca/2026/report-rapport/pdf/backgrounder-canada-strong-fund.pdf',keymeasures='https://www.canada.ca/en/department-finance/news/2026/11/budget-2026-key-measures.html')
 PAGES={
