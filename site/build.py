@@ -22,14 +22,14 @@ US_CHANGES=None  # set by syrup.build_us: Stars & Syrup raises/cuts for the Leak
 INDEXNOW_KEY='898225b7cda0c6da25d61f8790afcf9d'
 # Broker referral links shown in the "Start investing" box (home + company pages). Empty string = that broker isn't shown;
 # if both are empty the box and the referral wording on the disclosure pages disappear.
-MOOMOO_REF_URL='https://j.moomoo.com/0KnjKO'   # Moomoo Canada referral (code J8U8DMTM)
+MOOMOO_REF_URL='https://www.moomoo.com/ca/events/referral?global_content=%7B%22invite%22%3A77345465%7D'  # Craig's Dec 23 Canada invite
 WEALTHSIMPLE_REF_URL = 'https://wealthsimple.com/invite/4CAYHA'                        # paste Wealthsimple referral link here to show it
 WS_DISCLOSURE='Any opinions expressed in this content are solely my own and not the views or opinions of Wealthsimple. If you click on referral links in this piece and sign up for a Wealthsimple account I may receive a commission.'
-MOOMOO_OFFER_ENDS=datetime.date(2026,10,31)  # Moomoo coupon promo end: Moomoo mentions drop off automatically on the first build after this
+MOOMOO_OFFER_ENDS=datetime.date(2027,1,10)  # Canadian December referral campaign
 REFERRALS=[r for r in (
-    dict(name='Moomoo',url=MOOMOO_REF_URL,blurb='Trading app for Canadian and U.S. stocks, with TFSA and RRSP accounts.',
-         perk='C$100 in trading coupons when you deposit C$100+ (offer ends Oct 31, 2026)',ends=MOOMOO_OFFER_ENDS,disclosure='',
-         paid='Moomoo may pay MapleDividends (CHASELIST) a referral reward if you sign up and deposit C$100+'),
+    dict(name='Moomoo',url=MOOMOO_REF_URL,blurb='Cash Sweep advertises a 6% annualized cash rebate on eligible idle CAD/USD cash up to C$10,000 during a qualifying Moomoo Engine trial or membership; 0% above the cap or without membership. <a href="/brokers/#moomoo-cash-sweep">See conditions and example →</a>',
+         perk='6% annualized on eligible idle cash up to C$10,000 during qualifying Engine membership; terms apply',ends=MOOMOO_OFFER_ENDS,disclosure='Canadian residents who meet age and account requirements only. The invitation page may be unavailable in some locations. Check current terms in the app before registering.',
+         paid='MapleDividends (CHASELIST) may receive a trading coupon or other referral reward if you qualify under the current promotion'),
     dict(name='Wealthsimple',url=WEALTHSIMPLE_REF_URL,blurb='Canadian investing app with TFSA, RRSP and FHSA accounts.',
          perk='we each get C$25 when you fund C$100+',ends=None,disclosure=WS_DISCLOSURE,
          paid='Wealthsimple pays MapleDividends (CHASELIST) C$25 if you sign up and fund C$100+'),
@@ -243,6 +243,24 @@ CONTACT_TXT="hello [at] mapledividends.com"  # written out so Cloudflare email o
 CSF_UPDATED=datetime.date(2026,11,12)  # bump when the Canada Strong Fund Watch facts change
 CSF_SOURCES=dict(cbc='https://www.cbc.ca/news/politics/sovereign-wealth-fund-update-9.7387449',backgrounder='https://budget.canada.ca/2026/report-rapport/pdf/backgrounder-canada-strong-fund.pdf',keymeasures='https://www.canada.ca/en/department-finance/news/2026/11/budget-2026-key-measures.html')
 PAGES={
+ '/brokers/':("Canadian dividend brokerages and Moomoo Cash Sweep 6% offer","Compare Canadian brokerage features for dividend investors. Learn how Moomoo Canada’s 6% annualized Cash Sweep rebate works, its limits, trial length and referral disclosure.",f"""<h1>Canadian brokerages for dividend investors</h1>
+<p>Compare the features that matter for Canadian dividend investors, including trading commissions, currency conversion, registered accounts and dividend reinvestment. We do not rank brokers based on referral compensation or recommend opening an account.</p>
+<section class="card" id="moomoo-cash-sweep">
+<h2>Does Moomoo Canada pay 6% on uninvested cash?</h2>
+<p><strong>Yes, on qualifying balances during a Moomoo Engine trial or membership, subject to current terms.</strong> Moomoo Canada advertises a 6% annualized Cash Sweep rebate on eligible settled CAD and USD cash, capped at C$10,000 equivalent. It is a promotional cash rebate, not a dividend or a guaranteed bank savings rate.</p>
+<p>New eligible clients receive a 30-day Engine trial. Without active membership, the published base rate is 0%; amounts above C$10,000 also earn 0%. Membership fees, rate changes and eligibility can affect the actual benefit.</p>
+<h3>How much is 6% for 30 days?</h3>
+<p>For example, C$10,000 of qualifying settled cash held for 30 days at the stated rate would generate about C$49.32 (C$10,000 × 0.06 × 30 ÷ 365), before any membership costs. It's not a C$600 bonus. The actual rebate depends on eligible daily balances and current terms.</p>
+<h3>Who can qualify, and how do I check?</h3>
+<p>Moomoo Canada's referral promotion is for eligible Canadian residents who have reached the provincial age of majority. New-user and account requirements apply. The December referral campaign runs through January 10, 2027 Eastern Time; trading coupon rewards are conditional and are not cash paid upfront. The Cash Sweep trial is a separate benefit: verify your current offer in the app.</p>
+<p>Official sources (reviewed December 23, 2026): <a href="https://www.moomoo.com/ca/support/topic10_174" rel="noopener">Cash Sweep rules</a> · <a href="https://www.moomoo.com/ca/support/topic10_115" rel="noopener">Referral terms</a> · <a href="https://www.moomoo.com/ca/account/cash" rel="noopener">Cash account information</a>. Terms can change.</p>
+{('<p class="ref-paid"><strong>Referral disclosure:</strong> MapleDividends (CHASELIST) may receive trading coupons or another reward if you qualify through our invitation.</p><p><a href="'+MOOMOO_REF_URL+'" rel="sponsored nofollow noopener">View Moomoo Canada referral offer →</a>. The invitation page may be unavailable in some locations; if so, use Moomoo’s official app or information pages to check eligibility.</p>') if any(r['name']=='Moomoo' for r in REFERRALS) else '<p>The December referral campaign has ended. Refer to the official Cash Sweep rules for current availability.</p>'}
+</section>
+<section class="card"><h2>What should I compare before choosing a Canadian brokerage?</h2>
+<ul><li><strong>Commissions and fees:</strong> look at your typical trade sizes and any account or subscription fees.</li><li><strong>Currency conversion:</strong> check costs for holding and converting CAD and USD, including U.S. dividend payments.</li><li><strong>Dividend reinvestment:</strong> ask whether automatic DRIP is available, which holdings qualify and whether fractional shares are supported.</li><li><strong>Account types and tax:</strong> confirm whether the broker offers the account you need and consult a qualified tax professional if needed.</li></ul>
+<p>Check official information from <a href="https://www.moomoo.com/ca/" rel="noopener">Moomoo Canada</a>, <a href="https://www.wealthsimple.com/en-ca" rel="noopener">Wealthsimple</a>, <a href="https://www.questrade.com/" rel="noopener">Questrade</a> or <a href="https://nbdb.ca/" rel="noopener">National Bank Direct Brokerage</a> before making a decision.</p>
+<p><a href="/calendar/">Canadian dividend calendar</a> · <a href="/dividend-calculator/">Dividend calculator</a> · <a href="/affiliate-disclosure/">Affiliate disclosure</a></p></section>
+<p class="muted">General information, not investment advice. Confirm all rates, fees, account requirements and promotion terms directly with the provider before acting.</p>"""),
  '/about/':("About MapleDividends","About MapleDividends, a free Canadian dividend tracker.",f"""<h1>About MapleDividends</h1>
 <p>MapleDividends is a free tracker of dividends paid by TSX-listed Canadian companies: upcoming ex-dividend dates, pay dates, raises, cuts and DRIP details.</p>
 <p>It's built and run in Vancouver, B.C. We care about accuracy more than coverage. Every dividend we show links to the company filing it came from, and we leave out anything we couldn't check.</p>
