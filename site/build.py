@@ -23,7 +23,7 @@ INDEXNOW_KEY='898225b7cda0c6da25d61f8790afcf9d'
 # Broker referral links shown in the "Start investing" box (home + company pages). Empty string = that broker isn't shown;
 # if both are empty the box and the referral wording on the disclosure pages disappear.
 MOOMOO_REF_URL='https://www.moomoo.com/ca/events/referral?global_content=%7B%22invite%22%3A77345465%7D'  # Craig's Dec 23 Canada invite
-WEALTHSIMPLE_REF_URL = 'https://wealthsimple.com/invite/4CAYHA'                        # paste Wealthsimple referral link here to show it
+WEALTHSIMPLE_REF_URL = ''  # Personal referrals are now limited to people the referrer knows; only enable a separately authorized public partnership link.
 WS_DISCLOSURE='Any opinions expressed in this content are solely my own and not the views or opinions of Wealthsimple. If you click on referral links in this piece and sign up for a Wealthsimple account I may receive a commission.'
 MOOMOO_OFFER_ENDS=datetime.date(2027,1,10)  # Canadian December referral campaign
 REFERRALS=[r for r in (
@@ -31,8 +31,8 @@ REFERRALS=[r for r in (
          perk='6% annualized on eligible idle cash up to C$10,000 during qualifying Engine membership; terms apply',ends=MOOMOO_OFFER_ENDS,disclosure='Canadian residents who meet age and account requirements only. The invitation page may be unavailable in some locations. Check current terms in the app before registering.',
          paid='MapleDividends (CHASELIST) may receive a trading coupon or other referral reward if you qualify under the current promotion'),
     dict(name='Wealthsimple',url=WEALTHSIMPLE_REF_URL,blurb='Canadian investing app with TFSA, RRSP and FHSA accounts.',
-         perk='we each get C$25 when you fund C$100+',ends=None,disclosure=WS_DISCLOSURE,
-         paid='Wealthsimple pays MapleDividends (CHASELIST) C$25 if you sign up and fund C$100+'),
+         perk='Check current Wealthsimple referral eligibility and reward terms',ends=None,disclosure=WS_DISCLOSURE,
+         paid='MapleDividends (CHASELIST) may receive a referral reward if eligible under the current terms'),
 ) if r['url'] and (not r['ends'] or TODAY<=r['ends'])]
 env=Environment(loader=FileSystemLoader(os.path.join(ROOT,'site','templates')),autoescape=select_autoescape(['html']))
 import zlib
@@ -243,7 +243,7 @@ CONTACT_TXT="hello [at] mapledividends.com"  # written out so Cloudflare email o
 CSF_UPDATED=datetime.date(2026,11,12)  # bump when the Canada Strong Fund Watch facts change
 CSF_SOURCES=dict(cbc='https://www.cbc.ca/news/politics/sovereign-wealth-fund-update-9.7387449',backgrounder='https://budget.canada.ca/2026/report-rapport/pdf/backgrounder-canada-strong-fund.pdf',keymeasures='https://www.canada.ca/en/department-finance/news/2026/11/budget-2026-key-measures.html')
 PAGES={
- '/brokers/':("Canadian dividend brokerages and Moomoo Cash Sweep 6% offer","Compare Canadian brokerage features for dividend investors. Learn how Moomoo Canada’s 6% annualized Cash Sweep rebate works, its limits, trial length and referral disclosure.",f"""<h1>Canadian brokerages for dividend investors</h1>
+ '/brokers/':("Canadian dividend brokerages: Moomoo and Wealthsimple","Compare Canadian brokerage features and learn how Moomoo Cash Sweep and Wealthsimple referral rewards work, including eligibility, limitations and disclosures.",f"""<h1>Canadian brokerages for dividend investors</h1>
 <p>Compare the features that matter for Canadian dividend investors, including trading commissions, currency conversion, registered accounts and dividend reinvestment. We do not rank brokers based on referral compensation or recommend opening an account.</p>
 <section class="card" id="moomoo-cash-sweep">
 <h2>Does Moomoo Canada pay 6% on uninvested cash?</h2>
@@ -255,6 +255,16 @@ PAGES={
 <p>Moomoo Canada's referral promotion is for eligible Canadian residents who have reached the provincial age of majority. New-user and account requirements apply. The December referral campaign runs through January 10, 2027 Eastern Time; trading coupon rewards are conditional and are not cash paid upfront. The Cash Sweep trial is a separate benefit: verify your current offer in the app.</p>
 <p>Official sources (reviewed December 23, 2026): <a href="https://www.moomoo.com/ca/support/topic10_174" rel="noopener">Cash Sweep rules</a> · <a href="https://www.moomoo.com/ca/support/topic10_115" rel="noopener">Referral terms</a> · <a href="https://www.moomoo.com/ca/account/cash" rel="noopener">Cash account information</a>. Terms can change.</p>
 {('<p class="ref-paid"><strong>Referral disclosure:</strong> MapleDividends (CHASELIST) may receive trading coupons or another reward if you qualify through our invitation.</p><p><a href="'+MOOMOO_REF_URL+'" rel="sponsored nofollow noopener">View Moomoo Canada referral offer →</a>. The invitation page may be unavailable in some locations; if so, use Moomoo’s official app or information pages to check eligibility.</p>') if any(r['name']=='Moomoo' for r in REFERRALS) else '<p>The December referral campaign has ended. Refer to the official Cash Sweep rules for current availability.</p>'}
+</section>
+<section class="card" id="wealthsimple-referrals">
+<h2>How does the Wealthsimple referral bonus work in Canada?</h2>
+<p>Under the program effective December 17, 2026, qualifying referrals receive randomly assigned cash bonuses. Both participants may receive C$10 to C$5,000, independently determined; Wealthsimple reports that approximately 89% receive C$10 or C$15 and the average is about C$15.</p>
+<h3>Who qualifies for the bonus?</h3>
+<p>Eligible Canadian adults must meet account and residency requirements. New clients generally need at least C$100 in qualifying external deposits within 30 days of linking the referral. The referring customer must also meet a C$100 net deposit requirement. Reveal and eligible chequing account conditions apply. The full terms describe exceptions and restrictions.</p>
+<h3>Can I share a personal referral code publicly?</h3>
+<p>Wealthsimple restricts personal referrals to friends and family with whom the referrer has an existing personal relationship and direct two-way communication. Public promotion to unknown readers is not a substitute for a separately approved partner arrangement. MapleDividends does not publish a personal Wealthsimple referral link or claim a guaranteed reward.</p>
+<p>Some existing clients may receive an additional invitation-only promotion; check the offer and eligibility in the Wealthsimple app.</p>
+<p><a href="https://www.wealthsimple.com/en-ca/referrals" rel="noopener">Official Wealthsimple referral program →</a> · <a href="https://help.wealthsimple.com/hc/en-ca/articles/59924120241307-Wealthsimple-Variable-Referral-Rewards-Promotion" rel="noopener">Current terms and reward probabilities</a> (reviewed December 24, 2026).</p>
 </section>
 <section class="card"><h2>What should I compare before choosing a Canadian brokerage?</h2>
 <ul><li><strong>Commissions and fees:</strong> look at your typical trade sizes and any account or subscription fees.</li><li><strong>Currency conversion:</strong> check costs for holding and converting CAD and USD, including U.S. dividend payments.</li><li><strong>Dividend reinvestment:</strong> ask whether automatic DRIP is available, which holdings qualify and whether fractional shares are supported.</li><li><strong>Account types and tax:</strong> confirm whether the broker offers the account you need and consult a qualified tax professional if needed.</li></ul>
