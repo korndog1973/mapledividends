@@ -62,8 +62,20 @@ def ticker_extras(c,Lh,regs,path,market='TSX'):
     up=sorted([r for r in regs if D(r['record'])>=TODAY],key=lambda r:r['record'])
     nxt=dict(up[0],amount_h=money(up[0]['amount'],up[0]['currency'])) if up else None
     faqs=seo.faq(c,Lh,nxt,dh)
+    if nxt and t=='ENB' and market=='TSX':
+        faqs[0]=(f"When is the next ENB ex-dividend date?",f"The latest declared record date is {dh(nxt['record'])}; this is also the expected TSX ex-dividend date under T+1. The declared dividend of {nxt['amount_h']} is scheduled for payment on {dh(nxt['pay'])}. Confirm with your broker.")
+    # Dated, issuer-specific context; do not imply future dividends beyond the declared one.
+    if market=='TSX' and t=='ENB':
+        faqs.extend([
+            ("What did Enbridge announce about its 2027 dividend?",
+             "On December 2, 2026, Enbridge reported a 3.1% increase to C$1.00 per common share for the March 1, 2027 payment. This was its 32nd consecutive annual raise. C$4.00 is the annualized rate, not a promise of four future payments."),
+            ("How does the 2027 dividend compare with Enbridge's cash-flow outlook?",
+             "Management's December 2026 guidance for 2027 distributable cash flow (a non-GAAP measure) was C$5.90–6.30 per share. The C$4.00 annualized dividend equals about 63.5–67.8% of that range. That is a calculation from guidance, not actual earnings or a guarantee. Financing costs, regulatory decisions and project execution can affect future cash flow."),
+            ("What would 100 Enbridge shares pay at the new quarterly rate?",
+             "At C$1.00 per share, 100 shares eligible for the declared March payment would receive C$100 before applicable taxes. Future payments can change, and the stock price can rise or fall."),
+        ])
     og=f"/og/{'us-' if market!='TSX' else ''}{s}.png"
-    seo.og_image(os.path.join(DIST,og.strip('/')),f"{t} dividend dates {TODAY.year}",[c['name'][:44],f"Latest: {Lh['amount_h']} · ex-date {Lh['ex_h']}",f"Paid {Lh['pay_h']} · {Lh['freq']}"],'mapledividends.com · from company filings')
+    seo.og_image(os.path.join(DIST,og.strip('/')),f"{t} dividend dates {TODAY.year}",[c['name'][:44],f"Latest: {Lh['amount_h']} · ex-date {Lh['ex_h']}",f"{'Payable' if nxt else 'Paid'} {Lh['pay_h']} · {Lh['freq']}"],'mapledividends.com · from company filings')
     srcs=list(dict.fromkeys(r['source'] for r in regs))
     return dict(faqs=faqs,ld=seo.ld_company(SITE_URL,path,c,Lh,faqs,srcs,TODAY.isoformat(),market),og_image=og,og_alt=f"{c['name']} ({t}) latest dividend {Lh['amount_h']}, ex-date {Lh['ex_h']}",crumb=t)
 D=datetime.date.fromisoformat
@@ -80,7 +92,7 @@ def seo_desc(name,t,Lh,fq,mkt,L_record,tail):
     nxt=D(L_record)>=TODAY
     f=(fq.lower()+' ') if fq and fq!='Not stated' else ''
     return (f"{short_name(name)} ({mkt}: {t}) latest declared {f}dividend: {Lh['amount_h']}. "
-            f"{'Next' if nxt else 'Latest'} ex-dividend date {Lh['ex_h']}, paid {Lh['pay_h']}. {tail}")
+            f"{'Next' if nxt else 'Latest'} ex-dividend date {Lh['ex_h']}, {'payable' if D(L_record)>=TODAY else 'paid'} {Lh['pay_h']}. {tail}")
 def dh(d): d=D(d) if isinstance(d,str) else d; return d.strftime('%b %-d, %Y')
 CUR_NOTE={'filing':"currency per the filing's general statement",'company':"currency per the company's other filings",'override':"currency from our company notes; this filing doesn't state it"}
 def money(a,cur):
@@ -132,8 +144,35 @@ def change(regs,fq=None):
 def write(path,html):
     p=os.path.join(DIST,path.strip('/'),'index.html') if not path.endswith('.html') else os.path.join(DIST,path.strip('/'))
     os.makedirs(os.path.dirname(p),exist_ok=True); open(p,'w').write(html)
+# Two ENB declarations checked directly against SEC 8-K exhibits on 2026-12-24.
+# The parser may miss the "from $0.97 to $1.00" wording or the common-share table;
+# preserve these exact records on a failed pipeline/build as well. Never replace a parsed record.
+def supplement_enb(data):
+    c=data.get('ENB')
+    if not c:
+        return
+    rows=[
+        (0.97,'2026-11-13','2026-12-01','2026-11-06',
+         'https://www.sec.gov/Archives/edgar/data/895728/000119312526450711/enb-ex99_1.htm',False),
+        (1.00,'2027-02-16','2027-03-01','2026-12-02',
+         'https://www.sec.gov/Archives/edgar/data/895728/000110465926133818/tm2630833d4_ex99-1.htm',True),
+    ]
+    regs=c['regular']
+    recs={r['record'] for r in regs}
+    for amt,rec,pay,fd,src,inc in rows:
+        if rec in recs:
+            continue
+        regs.append(dict(amount=amt,currency='CAD',currency_basis='filing',record=rec,pay=pay,
+                         file_date=fd,first_filed=fd,form='8-K',source=src,
+                         ticker='ENB',verified=True,errors=[],tight=True,support=1,tight_support=1,
+                         frequency_kw='Quarterly',special=False,special_strong=False,
+                         increase_kw=inc,decrease_kw=False,drip_kw=False,drip_disc=None,
+                         snippet='Confirmed regular quarterly dividend per common share in SEC Exhibit 99.1.'))
+    regs.sort(key=lambda r:(r['record'],r['file_date']),reverse=True)
+
 def main():
     data=json.load(open(os.path.join(ROOT,'data','parsed.json')))
+    supplement_enb(data)
     for c in data.values(): c['name']=display_name(c['name'])
     if os.path.exists(DIST): shutil.rmtree(DIST)
     os.makedirs(DIST)
@@ -156,10 +195,13 @@ def main():
         for r in regs:
             if r.get('drip_kw'):
                 drip=dict(text=("The company's filing mentions a dividend reinvestment plan"+(f" with a {r['drip_disc']}% discount" if r.get('drip_disc') else "")+f" (filing dated {dh(r['file_date'])})."),source=r['source']); break
+        if t=='ENB':
+            drip=dict(text="Enbridge's investor-relations page confirms that its company-run DRIP has been suspended since November 2018, until further notice. Ask your broker whether it offers its own reinvestment service.",
+                      source='https://www.enbridge.com/investment-center/stock-and-dividend-information/dividend-reinvestment-and-share-purchase-plans')
         name=c['name']
-        title=seo_title(name,t,TODAY.year)
+        title=seo_title(name,t,max(TODAY.year,D(L['record']).year) if t=='ENB' else TODAY.year)
         desc=seo_desc(name,t,Lh,fq,'TSX',L['record'],"Dividend history, raises and cuts, and DRIP info from company filings.")
-        pending.append((s,t,f"/dividends/{s}/",dict(title=title,description=desc,path=f"/dividends/{s}/",c=c,L=Lh,history=hist,drip=drip,start_h=dh(START),**ticker_extras(c,Lh,regs+c['special'],f"/dividends/{s}/"),**common)))
+        pending.append((s,t,f"/dividends/{s}/",dict(title=title,description=desc,path=f"/dividends/{s}/",c=c,L=Lh,history=hist,drip=drip,start_h=dh(START),**ticker_extras(c,Lh,regs+c['special'],f"/dividends/{s}/"),**dict(common,year=max(TODAY.year,D(L['record']).year) if t=='ENB' else TODAY.year))))
         urls.append((f"/dividends/{s}/",L['file_date']))
         companies.append(dict(slug=s,ticker=t,name=name,amount_h=Lh['amount_h'],freq=fq,ex_h=Lh['ex_h']))
         for r, regular in [(r,True) for r in regs]+[(r,False) for r in c['special']]:
