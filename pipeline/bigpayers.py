@@ -8,6 +8,7 @@ import json, os, re, sys, datetime, hashlib, subprocess
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import parse, fetch_edgar
 ROOT=parse.ROOT; DATE=parse.DATE
+STRICT=os.environ.get('REQUIRE_FRESH_DATA')=='1'
 # ticker -> (regex with named groups amt/rec/pay, currency, extra EDGAR full-text queries)
 PAT={
  'TD':(rf'\(\$(?P<amt>\d+\.\d+)\)\s+per fully paid common share[^.]{{0,200}}?payable on and after (?P<pay>{DATE}),? to shareholders of record at the close of business on (?P<rec>{DATE})','CAD',[]),
@@ -20,7 +21,7 @@ def text_of(url):
     b=fetch_edgar.get(url)
     if url.lower().endswith('.pdf'):
         p=os.path.join(fetch_edgar.CACHE,hashlib.sha1(url.encode()).hexdigest())
-        return re.sub(r'\s+',' ',subprocess.run(['pdftotext',p,'-'],capture_output=True,timeout=60).stdout.decode('utf-8','ignore'))
+        return re.sub(r'\s+',' ',subprocess.run(['pdftotext',p,'-'],capture_output=True,timeout=60,check=STRICT).stdout.decode('utf-8','ignore'))
     return re.sub(r'\s+',' ',parse.to_text(b))
 def main():
     man=json.load(open(os.path.join(ROOT,'data','manifest.json')))
@@ -35,11 +36,16 @@ def main():
                 for h in fetch_edgar.search(uni[t]['cik'],q):
                     s=h['_source']; adsh,fn=h['_id'].split(':',1)
                     docs.setdefault(f"https://www.sec.gov/Archives/edgar/data/{uni[t]['cik']}/{adsh.replace('-','')}/{fn}",(s.get('file_date'),s.get('form') or (s.get('root_forms') or [''])[0]))
-            except Exception as e: print('search fail',t,e,file=sys.stderr)
+            except Exception as e:
+                print('search fail',t,e,file=sys.stderr)
+                if STRICT: raise
         rows={}
         for url,(fd,form) in sorted(docs.items(),key=lambda kv:kv[1][0]):
             try: txt=text_of(url)
-            except Exception as e: print('doc fail',url,e,file=sys.stderr); continue
+            except Exception as e:
+                print('doc fail',url,e,file=sys.stderr)
+                if STRICT: raise
+                continue
             fdd=datetime.date.fromisoformat(fd)
             for m in re.finditer(pat,txt,re.I):
                 rec,pay=parse.pdate(m.group('rec')),parse.pdate(m.group('pay')); amt=float(m.group('amt'))
