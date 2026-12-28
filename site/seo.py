@@ -10,7 +10,7 @@ def _font(p,n):
 # Hand-classified sector hubs (only tickers we actually have pages for are shown)
 SECTORS={
  'banks':dict(name='Canadian bank stocks',short='Banks',tickers=['BMO','BNS','CM','TD','RY','NA','EQB','CWB','LB'],
-              intro='Big Canadian banks and their latest declared dividends: ex-dates, pay dates and raises, from their own filings.'),
+              intro='Compare Canadian bank dividend stocks, including the latest declared dividends, ex-dividend dates and payment dates, from company filings.'),
  'pipelines':dict(name='Canadian pipeline stocks',short='Pipelines',tickers=['ENB','TRP','PPL','SOBO','KEY','GEI'],
               intro='Canadian pipeline and midstream dividend payers: latest declared dividends, ex-dates and pay dates.'),
  'utilities':dict(name='Canadian utility stocks',short='Utilities',tickers=['FTS','EMA','H','AQN','BEP','CU','ACO','CPX','ALA'],
@@ -52,8 +52,8 @@ def ld_home(site):
             {"@context":"https://schema.org","@type":"WebSite","name":"MapleDividends","url":site+"/","inLanguage":"en-CA"}]
 def faq(c,L,nxt,dh):
     t=c['ticker']; q=[]
-    if nxt: q.append((f"When is the next {t} ex-dividend date?",f"The next {c['name']} ex-dividend date on file is {dh(nxt['record'])}, for a dividend of {nxt['amount_h']} paid {dh(nxt['pay'])}, per the company's filing."))
-    else: q.append((f"When is the next {t} ex-dividend date?",f"The latest {c['name']} ex-dividend date in our verified data is {L['ex_h']} (paid {L['pay_h']}). A newer one hasn't shown up in the filings we've checked yet."))
+    if nxt: q.append((f"When is the next {t} ex-dividend date?",f"The next {c['name']} ex-dividend date on file is {dh(nxt['record'])}, for a declared dividend of {nxt['amount_h']} with a scheduled payment date of {dh(nxt['pay'])}, per the company's filing."))
+    else: q.append((f"When is the next {t} ex-dividend date?",f"The latest {c['name']} ex-dividend date in our verified data is {L['ex_h']} (declared payment date {L['pay_h']}). A newer one hasn't shown up in the filings we've checked yet."))
     q.append((f"How much is the latest {t} dividend?",f"{L['amount_h']} per {L['unit']}, with a record date of {L['record_h']} and a pay date of {L['pay_h']}."))
     if L['freq']!='Not stated': q.append((f"How often does {t} pay dividends?",f"{c['name']} pays {L['freq'].lower()} dividends, based on its filings."))
     return q

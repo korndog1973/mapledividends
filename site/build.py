@@ -75,7 +75,7 @@ def ticker_extras(c,Lh,regs,path,market='TSX'):
              "At C$1.00 per share, 100 shares eligible for the declared March payment would receive C$100 before applicable taxes. Future payments can change, and the stock price can rise or fall."),
         ])
     og=f"/og/{'us-' if market!='TSX' else ''}{s}.png"
-    seo.og_image(os.path.join(DIST,og.strip('/')),f"{t} dividend dates {TODAY.year}",[c['name'][:44],f"Latest: {Lh['amount_h']} · ex-date {Lh['ex_h']}",f"{'Payable' if nxt else 'Paid'} {Lh['pay_h']} · {Lh['freq']}"],'mapledividends.com · from company filings')
+    seo.og_image(os.path.join(DIST,og.strip('/')),f"{t} dividend dates" if market=='TSX' else f"{t} dividend dates {TODAY.year}",[c['name'][:44],f"Latest: {Lh['amount_h']} · ex-date {Lh['ex_h']}",f"Pay date {Lh['pay_h']} · {Lh['freq']}"],'mapledividends.com · from company filings')
     srcs=list(dict.fromkeys(r['source'] for r in regs))
     return dict(faqs=faqs,ld=seo.ld_company(SITE_URL,path,c,Lh,faqs,srcs,TODAY.isoformat(),market),og_image=og,og_alt=f"{c['name']} ({t}) latest dividend {Lh['amount_h']}, ex-date {Lh['ex_h']}",crumb=t)
 D=datetime.date.fromisoformat
@@ -84,15 +84,17 @@ def short_name(n):
     n=re.sub(r'^The\s+','',n.strip())
     for _ in range(2): n=re.sub(r',?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Limited|Ltd\.?|Co\.?|Company|plc|PLC|S\.A\.|N\.V\.|Trust|Fund)$','',n).strip()
     return n
-def seo_title(name,t,year):
-    sn=short_name(name)
+def seo_title(name,t,year=None):
+    # TSX pages stay evergreen across December/January, and use common bank names
+    # where the legal name is less familiar. The issuer/ticker stays explicit.
+    sn=({'CM':'CIBC','BNS':'Scotiabank','TD':'TD Bank'}.get(t) if year is None else None) or short_name(name)
     lead=sn if sn.upper()==t.upper() else f"{sn} ({t})"
-    return f"{lead} dividend {year}: next ex-dividend date, amount & history"
+    return f"{lead} dividend: ex-date, amount & history" if year is None else f"{lead} dividend {year}: next ex-dividend date, amount & history"
 def seo_desc(name,t,Lh,fq,mkt,L_record,tail):
     nxt=D(L_record)>=TODAY
     f=(fq.lower()+' ') if fq and fq!='Not stated' else ''
     return (f"{short_name(name)} ({mkt}: {t}) latest declared {f}dividend: {Lh['amount_h']}. "
-            f"{'Next' if nxt else 'Latest'} ex-dividend date {Lh['ex_h']}, {'payable' if D(L_record)>=TODAY else 'paid'} {Lh['pay_h']}. {tail}")
+            f"{'Upcoming' if nxt else 'Latest'} ex-dividend date {Lh['ex_h']}; declared pay date {Lh['pay_h']}. {tail}")
 def dh(d): d=D(d) if isinstance(d,str) else d; return d.strftime('%b %-d, %Y')
 CUR_NOTE={'filing':"currency per the filing's general statement",'company':"currency per the company's other filings",'override':"currency from our company notes; this filing doesn't state it"}
 def money(a,cur):
@@ -199,11 +201,11 @@ def main():
             drip=dict(text="Enbridge's investor-relations page confirms that its company-run DRIP has been suspended since November 2018, until further notice. Ask your broker whether it offers its own reinvestment service.",
                       source='https://www.enbridge.com/investment-center/stock-and-dividend-information/dividend-reinvestment-and-share-purchase-plans')
         name=c['name']
-        title=seo_title(name,t,max(TODAY.year,D(L['record']).year) if t=='ENB' else TODAY.year)
+        title=seo_title(name,t)
         desc=seo_desc(name,t,Lh,fq,'TSX',L['record'],"Dividend history, raises and cuts, and DRIP info from company filings.")
         pending.append((s,t,f"/dividends/{s}/",dict(title=title,description=desc,path=f"/dividends/{s}/",c=c,L=Lh,history=hist,drip=drip,start_h=dh(START),**ticker_extras(c,Lh,regs+c['special'],f"/dividends/{s}/"),**dict(common,year=max(TODAY.year,D(L['record']).year) if t=='ENB' else TODAY.year))))
         urls.append((f"/dividends/{s}/",L['file_date']))
-        companies.append(dict(slug=s,ticker=t,name=name,amount_h=Lh['amount_h'],freq=fq,ex_h=Lh['ex_h']))
+        companies.append(dict(slug=s,ticker=t,name=name,amount_h=Lh['amount_h'],freq=fq,ex_h=Lh['ex_h'],pay_h=Lh['pay_h']))
         for r, regular in [(r,True) for r in regs]+[(r,False) for r in c['special']]:
             if TODAY-datetime.timedelta(days=30)<=D(r['record'])<TODAY: recent.append(dict(slug=s,ticker=t,name=name,ex=r['record'],ex_h=dh(r['record']),pay_h=dh(r['pay']),amount_h=money(r['amount'],r['currency'])+(' (special)' if r in c['special'] else ''),freq=fq))
             if D(r['record'])>=TODAY: upcoming.append(dict(slug=s,ticker=t,name=name,ex=r['record'],ex_h=dh(r['record']),pay_h=dh(r['pay']),amount_h=money(r['amount'],r['currency'])+(' (special)' if r in c['special'] else ''),freq=fq,regular=regular))
@@ -237,10 +239,10 @@ def main():
     import leaky; lm,lm_static=leaky.build(sys.modules[__name__],common,allchg,US_CHANGES,CA_REGS,US_REGS)  # Leaky Maple vs Golden Pour
     import power; pg_static,pg=power.build(sys.modules[__name__],common)  # Data Centre & AI Power Tracker
     import ask; ask.build(sys.modules[__name__])  # Ask MapleDividends chat data (dist/ask-data.json, read by functions/api/ask.js)
-    write('/',env.get_template('index.html').render(leaky=lm,power=pg,weekly=weekly,ld=seo.ld_home(SITE_URL),title=f"MapleDividends: Canadian dividend calendar {TODAY.year}, raises & cuts, DRIP info",description="Upcoming TSX ex-dividend dates, dividend raises and cuts, and DRIP info for Canadian dividend stocks, checked against company filings.",path='/',upcoming=upcoming,changes=changes,n_companies=len(companies),**common))
-    write('/calendar/',env.get_template('calendar.html').render(title=f"TSX ex-dividend calendar {TODAY.year}: upcoming Canadian ex-dates | MapleDividends",crumb="Ex-dividend calendar",description="Upcoming ex-dividend dates for TSX-listed Canadian dividend stocks, with amounts and pay dates, checked against company filings.",path='/calendar/',groups=groups,rgroups=rgroups,today_h=dh(TODAY),**common))
+    write('/',env.get_template('index.html').render(leaky=lm,power=pg,weekly=weekly,ld=seo.ld_home(SITE_URL),title="Canadian dividend calendar: TSX ex-dates, raises & cuts | MapleDividends",description="Upcoming TSX dividend and payment dates, raises and cuts, and DRIP details for Canadian stocks, checked against company filings.",path='/',upcoming=upcoming,changes=changes,n_companies=len(companies),**common))
+    write('/calendar/',env.get_template('calendar.html').render(title="TSX ex-dividend calendar: upcoming dates & payments | MapleDividends",crumb="Ex-dividend calendar",description="Find upcoming Canadian TSX ex-dividend dates, declared amounts and scheduled pay dates from company filings. Updated as declarations are verified.",path='/calendar/',groups=groups,rgroups=rgroups,today_h=dh(TODAY),**common))
     write('/raises-and-cuts/',env.get_template('raises.html').render(title=f"Deadly / Not Deadly: Canadian dividend raises & cuts {TODAY.year} | MapleDividends",crumb="Raises & cuts",description="Deadly or Not Deadly: weekly list of TSX dividend raises and cuts (increases and decreases), checked against company filings.",path='/raises-and-cuts/',weeks=weeks,**common))
-    write('/companies/',env.get_template('companies.html').render(title=f"TSX dividend stocks {TODAY.year}: list of Canadian dividend payers | MapleDividends",crumb="Companies",description="Canadian TSX dividend stocks with verified latest dividend, frequency and ex-date.",path='/companies/',rows=companies,**common))
+    write('/companies/',env.get_template('companies.html').render(title="TSX dividend stocks: Canadian dividend payers | MapleDividends",crumb="Companies",description="Compare Canadian TSX dividend stocks by latest declared dividend amount, frequency, ex-date and scheduled pay date, linked to company filings.",path='/companies/',rows=companies,**common))
     ws=next((r for r in REFERRALS if r['name']=='Wealthsimple'),None)  # Canada Strong Fund Watch: one Wealthsimple referral line
     write('/canada-strong-fund/',env.get_template('canada_fund.html').render(title="Canada Strong Fund & Notes: can I buy yet? Early 2027 | MapleDividends",crumb="Canada Strong Fund Watch",description="Not yet. Budget 2026 says Canadians can buy in through Canada Strong Notes, a principal protected note, targeted for early 2027. What's known on terms, TFSA and fees, with sources.",path='/canada-strong-fund/',updated_h=dh(CSF_UPDATED),ws=ws,src=CSF_SOURCES,**common))
     thl=json.load(open(os.path.join(ROOT,'data','tariff_hit_list.json')))  # Tariff Hit List: hand-checked rows, every one sourced
@@ -253,14 +255,14 @@ def main():
     for k,sec in seo.SECTORS.items():
         rows=[latest[x] for x in sec['tickers'] if x in latest]
         up=[e for e in upcoming if e['ticker'] in sec['tickers']]
-        write(f'/sectors/{k}/',env.get_template('hub.html').render(title=f"{sec['name']}: dividend dates {TODAY.year} (ex-date, pay date) | MapleDividends",description=f"{sec['intro']} Covers {', '.join(r['ticker'] for r in rows)}.",
-              path=f'/sectors/{k}/',crumb=sec['short'],h1=f"{sec['name']}: dividend dates {TODAY.year}",intro=sec['intro'],rows=rows,upcoming=up,base='/dividends/',sectors=seo.SECTORS,here=k,
+        write(f'/sectors/{k}/',env.get_template('hub.html').render(title=f"{sec['name']}: dividend dates & payments | MapleDividends",description=f"{sec['intro']} Covers {', '.join(r['ticker'] for r in rows)}.",
+              path=f'/sectors/{k}/',crumb=sec['short'],h1=f"{sec['name']}: dividend dates and payments",intro=sec['intro'],rows=rows,upcoming=up,base='/dividends/',sectors=seo.SECTORS,here=k,
               missing=[x for x in sec['tickers'] if x not in latest],**common)); hub_static.append(f'/sectors/{k}/')
-    write('/sectors/',env.get_template('hub.html').render(title=f"Canadian dividend stocks by sector {TODAY.year} | MapleDividends",description="Canadian dividend payers grouped by sector: banks, pipelines, utilities and telecom, with ex-dates and pay dates from company filings.",
+    write('/sectors/',env.get_template('hub.html').render(title="Canadian dividend stocks by sector | MapleDividends",description="Canadian dividend payers grouped by sector: banks, pipelines, utilities and telecom, with ex-dates and pay dates from company filings.",
           path='/sectors/',crumb='Sectors',h1='Canadian dividend stocks by sector',intro='Pick a sector to see each company\'s latest declared dividend, ex-date and pay date.',rows=[],upcoming=[],base='/dividends/',sectors=seo.SECTORS,here=None,missing=[],**common)); hub_static.append('/sectors/')
     usrows=[]
     for r in sorted(US_REGS or [],key=lambda r:r['name'].lower()):
-        L0=r['regs'][0]; usrows.append(dict(slug=r['slug'],ticker=r['ticker'],name=r['name'],amount_h=money(L0['amount'],L0['currency']),freq=r['fq'],ex_h=dh(L0['record'])))
+        L0=r['regs'][0]; usrows.append(dict(slug=r['slug'],ticker=r['ticker'],name=r['name'],amount_h=money(L0['amount'],L0['currency']),freq=r['fq'],ex_h=dh(L0['record']),pay_h=dh(L0['pay'])))
     usup=sorted([dict(slug=r['slug'],ticker=r['ticker'],name=r['name'],ex=x['record'],ex_h=dh(x['record']),pay_h=dh(x['pay']),amount_h=money(x['amount'],x['currency'])) for r in (US_REGS or []) for x in r['regs'] if D(x['record'])>=TODAY],key=lambda e:e['ex'])
     write('/us/',env.get_template('hub.html').render(title=f"U.S. dividend stocks for Canadians: dividend dates {TODAY.year} | MapleDividends",description=f"{len(usrows)} U.S. dividend stocks popular with Canadian investors: latest dividend, ex-date and pay date from SEC filings. Note the 15% U.S. withholding tax in a TFSA.",
           path='/us/',crumb='U.S. dividend stocks',h1=f"U.S. dividend stocks: dividend dates {TODAY.year}",intro="U.S. companies Canadians often hold, with each one's latest declared dividend. Amounts are in US$. U.S. dividends in a TFSA usually have 15% U.S. tax withheld; in an RRSP they generally don't (Canada–U.S. tax treaty). Not tax advice.",

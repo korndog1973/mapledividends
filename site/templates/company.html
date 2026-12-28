@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% from "_signup.html" import signup %}{% from "_refer.html" import refer_box, ref_line %}{% block body %}
 <nav class="crumbs"><a href="/">Home</a> › <a href="{{ list_url|default('/companies/') }}">{{ list_name|default('Companies') }}</a> › {{ c.ticker }}</nav>
-<h1>{{ c.name }} ({{ exchange|default('TSX') }}: {{ c.ticker }}) dividend dates {{ year }}</h1>
-<p class="lead">{% if L %}Latest declared {{ L.freq|lower if L.freq != 'Not stated' else '' }} dividend: <strong>{{ L.amount_h }}</strong>{% if L.unit %} per {{ L.unit }}{% endif %}, ex-dividend {{ L.ex_h }}, paid {{ L.pay_h }}.{% endif %}</p>{%- if stale_note %}
+<h1>{{ c.name }} ({{ exchange|default('TSX') }}: {{ c.ticker }}) dividend dates{% if us %} {{ year }}{% endif %}</h1>
+<p class="lead">{% if L %}Latest declared {{ L.freq|lower if L.freq != 'Not stated' else '' }} dividend: <strong>{{ L.amount_h }}</strong>{% if L.unit %} per {{ L.unit }}{% endif %}, ex-dividend date {{ L.ex_h }}, declared pay date {{ L.pay_h }}.{% endif %}</p>{%- if stale_note %}
 <p class="small">{{ stale_note }}</p>{% endif %}
 {% if L %}
 <section class="card latest">
