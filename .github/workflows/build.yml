@@ -43,6 +43,8 @@ jobs:
           restore-keys: edgar-cache-
       - name: Test fail-closed production guard (offline)
         run: python3 -B -m unittest discover -s tests -p test_production_guard.py
+      - name: Test public market risk monitor (offline)
+        run: python3 -B -m unittest discover -s tests -p test_market_risk.py
       - name: Build (full EDGAR fetch + parse + site)
         env:
           REQUIRE_FRESH_DATA: "1"
