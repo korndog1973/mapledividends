@@ -240,6 +240,8 @@ def main():
     import power; pg_static,pg=power.build(sys.modules[__name__],common)  # Data Centre & AI Power Tracker
     import ask; ask.build(sys.modules[__name__])  # Ask MapleDividends chat data (dist/ask-data.json, read by functions/api/ask.js)
     write('/',env.get_template('index.html').render(leaky=lm,power=pg,weekly=weekly,ld=seo.ld_home(SITE_URL),title="Canadian dividend calendar: TSX ex-dates, raises & cuts | MapleDividends",description="Upcoming TSX dividend and payment dates, raises and cuts, and DRIP details for Canadian stocks, checked against company filings.",path='/',upcoming=upcoming,changes=changes,n_companies=len(companies),**common))
+    import market_risk
+    write('/market-risk/',env.get_template('market_risk.html').render(title='Cross-asset market risk monitor | MapleDividends',description='Track official OFR financial stress, category and regional contributions, and stress persistence. Educational context, not investing advice.',crumb='Market risk monitor',path='/market-risk/',risk=market_risk.load(),**common))
     write('/calendar/',env.get_template('calendar.html').render(title="TSX ex-dividend calendar: upcoming dates & payments | MapleDividends",crumb="Ex-dividend calendar",description="Find upcoming Canadian TSX ex-dividend dates, declared amounts and scheduled pay dates from company filings. Updated as declarations are verified.",path='/calendar/',groups=groups,rgroups=rgroups,today_h=dh(TODAY),**common))
     write('/raises-and-cuts/',env.get_template('raises.html').render(title=f"Deadly / Not Deadly: Canadian dividend raises & cuts {TODAY.year} | MapleDividends",crumb="Raises & cuts",description="Deadly or Not Deadly: weekly list of TSX dividend raises and cuts (increases and decreases), checked against company filings.",path='/raises-and-cuts/',weeks=weeks,**common))
     write('/companies/',env.get_template('companies.html').render(title="TSX dividend stocks: Canadian dividend payers | MapleDividends",crumb="Companies",description="Compare Canadian TSX dividend stocks by latest declared dividend amount, frequency, ex-date and scheduled pay date, linked to company filings.",path='/companies/',rows=companies,**common))
@@ -272,7 +274,7 @@ def main():
     nf+="<h2>Popular dividend pages</h2><ul class='pills'>"+''.join(f"<li><a href='/dividends/{r['slug']}/'>{r['ticker']}</a> <span class='muted small'>{r['name']}</span></li>" for r in popular)+"</ul>"
     nf+="<p class='small muted'>Looking for a company we don't cover yet? Email "+CONTACT_TXT+".</p>"
     write('/404.html',env.get_template('page.html').render(title="Page not found | MapleDividends",description="Page not found.",path='/404.html',noindex=True,content=nf,**common))
-    static=['/',compare_path,'/calendar/','/raises-and-cuts/','/companies/','/canada-strong-fund/','/tariff-hit-list/']+hub_static+lm_static+us_static+pg_static+list(PAGES); urls+=us_urls
+    static=['/market-risk/','/',compare_path,'/calendar/','/raises-and-cuts/','/companies/','/canada-strong-fund/','/tariff-hit-list/']+hub_static+lm_static+us_static+pg_static+list(PAGES); urls+=us_urls
     sm=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm+=[f"<url><loc>{SITE_URL}{u}</loc><lastmod>{TODAY.isoformat()}</lastmod></url>" for u in static]
     sm+=[f"<url><loc>{SITE_URL}{u}</loc><lastmod>{lm}</lastmod></url>" for u,lm in urls]

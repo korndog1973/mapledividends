@@ -64,7 +64,7 @@
 </div>
 {%- set flag_us %}<svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#fff"/><g fill="#b22234"><rect y="0" width="24" height="1.23"/><rect y="2.46" width="24" height="1.23"/><rect y="4.92" width="24" height="1.23"/><rect y="7.38" width="24" height="1.23"/><rect y="9.85" width="24" height="1.23"/><rect y="12.31" width="24" height="1.23"/><rect y="14.77" width="24" height="1.23"/></g><rect width="10.2" height="8.62" fill="#3c3b6e"/></svg>{% endset -%}
 {%- set flag_ca %}<svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#fff"/><rect width="6" height="16" fill="#d80621"/><rect x="18" width="6" height="16" fill="#d80621"/><path fill="#d80621" d="M12 3.2l.8 2.4 1.6-.6-.6 1.7 1.7.3-.9 1.2.4.9-2.2-.2.2 2.4h-2l.2-2.4-2.2.2.4-.9-.9-1.2 1.7-.3-.6-1.7 1.6.6z"/></svg>{% endset -%}
-{%- set in_tracker = path and (path.startswith('/stars-and-syrup/') or path.startswith('/leaky-maple/') or path.startswith('/power-grid/') or path.startswith('/canada-strong-fund/') or path.startswith('/tariff-hit-list/')) -%}
+{%- set in_tracker = path and (path.startswith('/stars-and-syrup/') or path.startswith('/leaky-maple/') or path.startswith('/power-grid/') or path.startswith('/canada-strong-fund/') or path.startswith('/tariff-hit-list/') or path.startswith('/market-risk/')) -%}
 <header class="top">
   <div class="wrap nav">
     <div class="nav-brand-row">
@@ -88,6 +88,7 @@
           <a href="/leaky-maple/"{% if path and path.startswith('/leaky-maple/') %} aria-current="page"{% endif %}>Leaky vs Golden 🍁🥞</a>
           <a href="/power-grid/"{% if path and path.startswith('/power-grid/') %} aria-current="page"{% endif %}>AI Power ⚡</a>
           <a href="/canada-strong-fund/"{% if path and path.startswith('/canada-strong-fund/') %} aria-current="page"{% endif %}>Canada Strong Fund {{ flag_ca|safe }}</a>
+          <a href="/market-risk/"{% if path and path.startswith('/market-risk/') %} aria-current="page"{% endif %}>Market Risk Monitor</a>
           <a href="/tariff-hit-list/"{% if path and path.startswith('/tariff-hit-list/') %} aria-current="page"{% endif %}>Tariff Hit List 🚧</a>
         </div>
       </details>
@@ -95,6 +96,7 @@
       <a class="nav-mob" href="/leaky-maple/"{% if path and path.startswith('/leaky-maple/') %} aria-current="page"{% endif %}>Leaky vs Golden 🍁🥞</a>
       <a class="nav-mob" href="/power-grid/"{% if path and path.startswith('/power-grid/') %} aria-current="page"{% endif %}>AI Power ⚡</a>
       <a class="nav-mob" href="/canada-strong-fund/"{% if path and path.startswith('/canada-strong-fund/') %} aria-current="page"{% endif %}>Canada Strong Fund {{ flag_ca|safe }}</a>
+      <a class="nav-mob" href="/market-risk/"{% if path and path.startswith('/market-risk/') %} aria-current="page"{% endif %}>Market Risk Monitor</a>
       <a class="nav-mob" href="/tariff-hit-list/"{% if path and path.startswith('/tariff-hit-list/') %} aria-current="page"{% endif %}>Tariff Hit List 🚧</a>
     </nav>
   </div>
