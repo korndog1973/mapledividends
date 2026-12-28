@@ -1,7 +1,10 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}{% from "_signup.html" import signup %}{% block body %}
 <h1>TSX dividend stocks we track</h1>
-<p class="lead">{{ rows|length }} companies with at least one verified dividend declaration.</p>
-<table class="t"><thead><tr><th>Company</th><th class="r">Latest</th><th class="hide-sm">Frequency</th><th>Last ex-date</th></tr></thead><tbody>
-{% for r in rows %}<tr><td><a href="/dividends/{{ r.slug }}/">{{ r.name }}</a> <span class="tk">{{ r.ticker }}</span><span class="sm-only fq">{{ r.freq }}</span></td><td class="r">{{ r.amount_h }}</td><td class="hide-sm">{{ r.freq }}</td><td>{{ r.ex_h|nbd }}</td></tr>{% endfor %}
+<p class="lead">Compare the latest declared dividends for {{ rows|length }} TSX-listed companies with at least one verified declaration. Compare amounts, ex-dates and scheduled pay dates from company filings, plus the stated or inferred payment frequency. Each company page links to its source.</p>
+<p class="small">Looking for companies with a future ex-date? <a href="/calendar/">See the upcoming TSX dividend calendar</a> or <a href="/sectors/">browse by sector</a>.</p>
+<table class="t"><thead><tr><th>Company</th><th class="r">Latest</th><th class="hide-sm">Frequency</th><th>Latest ex-date</th><th class="hide-sm">Pay date</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="/dividends/{{ r.slug }}/">{{ r.name }}</a> <span class="tk">{{ r.ticker }}</span><span class="sm-only fq">{{ r.freq }}</span></td><td class="r">{{ r.amount_h }}</td><td class="hide-sm">{{ r.freq }}</td><td>{{ r.ex_h|nbd }}</td><td class="hide-sm">{{ r.pay_h|nbd }}</td></tr>{% endfor %}
 </tbody></table>
+<p class="muted small">These are declared dividend amounts and dates, not a ranking or a prediction. <a href="/methodology/">Coverage and verification notes.</a></p>
+{{ signup(compact=true) }}
 {% endblock %}

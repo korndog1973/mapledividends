@@ -1,18 +1,28 @@
 {% extends "base.html" %}{% from "_signup.html" import signup %}{% from "_refer.html" import ref_line %}{% block body %}
 <h1>Upcoming ex-dividend calendar for TSX stocks</h1>
-<p class="lead">Declared dividends with an ex-date on or after {{ today_h }}. To get the dividend, you generally need to buy <em>before</em> the ex-date.</p>
+<p class="lead">Find upcoming Canadian dividend dates, amounts and scheduled payments for the TSX companies in our verified data. This calendar covers ex-dividend dates on or after {{ today_h }}.</p>
+{% if groups %}<p class="small"><strong>Next listed ex-dividend date: {{ groups[0].date_h }}.</strong> {{ groups[0].rows|length }} verified {{ 'declaration' if groups[0].rows|length == 1 else 'declarations' }} on that date.</p>{% endif %}
+<p class="small">See also <a href="/companies/">all TSX dividend stocks we track</a> and <a href="/sectors/banks/">Canadian bank dividend dates</a>.</p>
 {{ ref_line(path, "Need an account before an ex-date? ") }}
 {% if groups %}{% for g in groups %}
 <section class="card"><h2>{{ g.date_h }}</h2>
 <table class="t"><thead><tr><th>Company</th><th class="r">Amount</th><th>Pay date</th><th class="hide-sm">Frequency</th></tr></thead><tbody>
 {% for e in g.rows %}<tr><td><a href="/dividends/{{ e.slug }}/">{{ e.name }}</a> <span class="tk">{{ e.ticker }}</span><span class="sm-only fq">{{ e.freq }}</span></td><td class="r">{{ e.amount_h }}</td><td>{{ e.pay_h|nbd }}</td><td class="hide-sm">{{ e.freq }}</td></tr>{% endfor %}
 </tbody></table></section>
-{% endfor %}{% else %}<p class="card muted">No upcoming ex-dates in our verified data yet. Many TSX companies declare their next dividend with quarterly results in late October and November.</p>{% endif %}
+{% endfor %}{% else %}<p class="card muted">No upcoming ex-dates in our verified data yet. We add new declarations when they pass our source checks.</p>{% endif %}
 {% if rgroups %}<h2 style="margin-top:28px">Recent ex-dates (last 30 days)</h2>
 {% for g in rgroups %}<section class="card"><h2>{{ g.date_h }}</h2>
 <table class="t"><thead><tr><th>Company</th><th class="r">Amount</th><th>Pay date</th><th class="hide-sm">Frequency</th></tr></thead><tbody>
 {% for e in g.rows %}<tr><td><a href="/dividends/{{ e.slug }}/">{{ e.name }}</a> <span class="tk">{{ e.ticker }}</span><span class="sm-only fq">{{ e.freq }}</span></td><td class="r">{{ e.amount_h }}</td><td>{{ e.pay_h|nbd }}</td><td class="hide-sm">{{ e.freq }}</td></tr>{% endfor %}
 </tbody></table></section>{% endfor %}{% endif %}
-<p class="muted small">Ex-date = record date for regular cash dividends under T+1 settlement (since May 27, 2024). This list only covers companies in our verified data, so it's not every TSX dividend.</p>
+<section class="card faq">
+<h2>Questions about the TSX dividend calendar</h2>
+<h3>When do I need to own shares to receive a dividend?</h3>
+<p>For a regular cash dividend, investors generally need to own the shares before the ex-dividend date. Buying on or after that date normally does not qualify for that payment. Check the exchange or your broker, especially for special dividends.</p>
+<h3>What is the difference between the ex-date and the pay date?</h3>
+<p>The ex-dividend date determines which trades qualify for a dividend. Under Canada's T+1 settlement rules, it is generally the same as the record date for regular cash dividends. The pay date is the scheduled date the company distributes the dividend.</p>
+<h3>Why isn't a company listed?</h3>
+<p>Only declarations that pass our source checks appear here. The calendar does not cover every TSX stock or guarantee future payments. Confirm dates, currency and amounts from the issuer. <a href="/methodology/">How we get the data.</a></p>
+</section>
 {{ signup(compact=true) }}
 {% endblock %}
