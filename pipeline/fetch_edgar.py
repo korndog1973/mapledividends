@@ -8,6 +8,7 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA=os.environ.get("SEC_UA","MapleDividends admin@mapledividends.com")
 CACHE=os.path.join(ROOT,'pipeline','cache'); os.makedirs(CACHE,exist_ok=True)
 START=os.environ.get("START","2025-07-01"); END=datetime.date.today().isoformat()
+STRICT=os.environ.get('REQUIRE_FRESH_DATA')=='1'
 MAXDOCS=int(os.environ.get("MAXDOCS","14"))
 # DATASET=us: the Stars & Syrup U.S. set (data/us_universe.json -> data/us_manifest.json, 8-K/10-Q/10-K). Default: TSX set.
 DATASET=os.environ.get("DATASET",""); PFX=DATASET+'_' if DATASET else ''
@@ -30,7 +31,10 @@ def get(url,binary=False,ttl=None):
     open(k,'wb').write(b); return b
 def search(cik,q):
     u="https://efts.sec.gov/LATEST/search-index?"+urllib.parse.urlencode(dict(q=q,ciks=str(cik).zfill(10),dateRange='custom',startdt=START,enddt=END,forms=FORMS))
-    return json.loads(get(u,ttl=6*3600)).get('hits',{}).get('hits',[])
+    payload=json.loads(get(u,ttl=6*3600))
+    if STRICT and (not isinstance(payload.get('hits'),dict) or not isinstance(payload['hits'].get('hits'),list) or payload.get('timed_out') or payload.get('_shards',{}).get('failed',0)):
+        raise RuntimeError("SEC search returned incomplete or malformed results")
+    return payload.get('hits',{}).get('hits',[])
 def main():
     uni=json.load(open(os.path.join(ROOT,'data',PFX+'universe.json')))
     manifest=[]
@@ -41,7 +45,9 @@ def main():
             for cik in c.get('ciks') or [c['cik']]:  # a company can have several CIKs (e.g. a new holding company)
               try:
                 for h in search(cik,q): hits[h['_id']]=h['_source']
-              except Exception as e: print("search fail",c['ticker'],e,file=sys.stderr)
+              except Exception as e:
+                  print("search fail",c['ticker'],e,file=sys.stderr)
+                  if STRICT: raise
         docs=sorted(hits.items(),key=lambda kv:kv[1].get('file_date',''),reverse=True)[:MAXDOCS]
         for _id,s in docs:
             adsh,fn=_id.split(':',1)
@@ -50,9 +56,13 @@ def main():
             try:
                 get(url)
                 manifest.append(dict(ticker=c['ticker'],cik=cik,url=url,file_date=s.get('file_date'),form=s.get('form') or (s.get('root_forms') or [''])[0],cache=hashlib.sha1(url.encode()).hexdigest()))
-            except Exception as e: print("doc fail",url,e,file=sys.stderr)
+            except Exception as e:
+                print("doc fail",url,e,file=sys.stderr)
+                if STRICT: raise
         if n%20==0: print(n,c['ticker'],len(docs),flush=True)
     with ThreadPoolExecutor(int(os.environ.get("WORKERS","12"))) as ex: list(ex.map(one,enumerate(uni)))
+    if STRICT and not manifest:
+        raise RuntimeError("SEC refresh returned an empty manifest")
     json.dump(manifest,open(os.path.join(ROOT,'data',PFX+'manifest.json'),'w'),indent=1)
     print("docs:",len(manifest))
 if __name__=='__main__': main()

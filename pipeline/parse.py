@@ -4,6 +4,7 @@ import json, os, re, html, datetime, collections, subprocess
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE=os.path.join(ROOT,'pipeline','cache')
 # DATASET=us: Stars & Syrup U.S. set (data/us_manifest.json -> data/us_parsed.json). Default: TSX set.
+STRICT=os.environ.get('REQUIRE_FRESH_DATA')=='1'
 DATASET=os.environ.get('DATASET',''); PFX=DATASET+'_' if DATASET else ''
 MON='(?:January|February|March|April|May|June|July|August|September|October|November|December|(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\\.)'
 DATE=rf'({MON}\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+\d{{4}})'
@@ -157,11 +158,15 @@ def main():
     allrows=[]
     for m in man:
         p=os.path.join(CACHE,m['cache'])
-        if not os.path.exists(p): continue
+        if not os.path.exists(p):
+            if STRICT: raise FileNotFoundError(p)
+            continue
         fd=datetime.date.fromisoformat(m['file_date'])
         if m['url'].lower().endswith('.pdf'):
-            try: txt=subprocess.run(['pdftotext',p,'-'],capture_output=True,timeout=60).stdout.decode('utf-8','ignore'); txt=re.sub(r'\s+',' ',txt)
-            except Exception: continue
+            try: txt=subprocess.run(['pdftotext',p,'-'],capture_output=True,timeout=60,check=STRICT).stdout.decode('utf-8','ignore'); txt=re.sub(r'\s+',' ',txt)
+            except Exception:
+                if STRICT: raise
+                continue
         else: txt=to_text(open(p,'rb').read())
         if US: txt=us_normalize(txt,fd)
         dcur=doc_currency(txt)
@@ -234,7 +239,9 @@ def main():
     def ser(o):
         if isinstance(o,datetime.date): return o.isoformat()
         raise TypeError
-    json.dump(companies,open(os.path.join(ROOT,'data',PFX+'parsed.json'),'w'),indent=1,default=ser)
     n=sum(1 for c in companies.values() if c['regular'])
+    if STRICT and not n:
+        raise RuntimeError("No verified regular declarations found; refusing production build")
+    json.dump(companies,open(os.path.join(ROOT,'data',PFX+'parsed.json'),'w'),indent=1,default=ser)
     print("companies with docs:",len(companies),"| with >=1 verified regular declaration:",n)
 if __name__=='__main__': main()

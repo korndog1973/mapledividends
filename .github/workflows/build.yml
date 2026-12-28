@@ -17,6 +17,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    # Manual runs from a review branch must not publish to the main site.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -39,7 +41,11 @@ jobs:
           path: pipeline/cache
           key: edgar-cache-${{ github.run_id }}
           restore-keys: edgar-cache-
+      - name: Test fail-closed production guard (offline)
+        run: python3 -B -m unittest discover -s tests -p test_production_guard.py
       - name: Build (full EDGAR fetch + parse + site)
+        env:
+          REQUIRE_FRESH_DATA: "1"
         run: bash build.sh
       - uses: actions/setup-node@v4
         with:
